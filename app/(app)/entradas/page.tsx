@@ -1,10 +1,7 @@
-import { PageStub } from "@/components/finance/page-stub";
+import { listIncomeSources } from "@/lib/queries/income";
+import { IncomeManager } from "@/components/finance/income-manager";
 
-export default function EntradasPage() {
-  return (
-    <PageStub
-      title="Entradas"
-      description="Fontes de renda (formal, informal, benefícios) e o que conta para crédito."
-    />
-  );
+export default async function EntradasPage() {
+  const incomes = await listIncomeSources();
+  return <IncomeManager incomes={incomes} />;
 }

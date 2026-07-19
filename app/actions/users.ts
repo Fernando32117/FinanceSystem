@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { requireAuth } from "@/lib/supabase/auth";
+import type { ActionResult } from "@/lib/types";
 
 const createSchema = z.object({
   email: z.string().email("E-mail inválido."),
@@ -20,17 +21,6 @@ const updateSchema = z.object({
     .optional()
     .or(z.literal("")),
 });
-
-export type ActionResult = { ok: true } | { ok: false; error: string };
-
-async function requireAuth() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error("Não autenticado.");
-  return user;
-}
 
 export async function createUser(input: {
   email: string;
