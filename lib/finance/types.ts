@@ -1,11 +1,25 @@
 export type IncomeKind = "formal_clt" | "informal" | "benefit";
+
 export type ExpenseCategory =
   | "housing"
-  | "utilities"
+  | "water"
+  | "electricity"
+  | "internet"
+  | "phone"
+  | "groceries"
   | "transport"
+  | "health"
+  | "education"
+  | "leisure"
+  | "subscriptions"
   | "insurance"
-  | "variable"
+  | "taxes"
+  | "credit_card"
+  | "loan_payroll"
+  | "loan_personal"
+  | "financing"
   | "other";
+
 export type GoalKind = "emergency_reserve" | "house_down_payment";
 
 type Base = {
@@ -23,10 +37,20 @@ export type IncomeSource = Base & {
 
 export type Expense = Base & {
   name: string;
-  amount_cents: number;
   category: ExpenseCategory;
+  amount_cents: number;
+  is_installment: boolean;
+  installments_total: number;
+  start_month: string | null;
   is_estimate: boolean;
   active: boolean;
+};
+
+export type ExpenseInstallment = Base & {
+  expense_id: string;
+  number: number;
+  due_month: string;
+  amount_cents: number;
 };
 
 export type Goal = Base & {

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
-import type { Expense } from "@/lib/finance/types";
+import type { Expense, ExpenseInstallment } from "@/lib/finance/types";
 
 export async function listExpenses(): Promise<Expense[]> {
   const supabase = await createClient();
@@ -14,14 +14,13 @@ export async function listExpenses(): Promise<Expense[]> {
   return (data ?? []) as Expense[];
 }
 
-export async function getExpense(id: string): Promise<Expense | null> {
+export async function listInstallments(): Promise<ExpenseInstallment[]> {
   const supabase = await createClient();
   const { data, error } = await supabase
-    .from("expenses")
+    .from("expense_installments")
     .select("*")
-    .eq("id", id)
-    .maybeSingle();
+    .order("due_month", { ascending: true });
 
   if (error) throw error;
-  return (data as Expense) ?? null;
+  return (data ?? []) as ExpenseInstallment[];
 }
