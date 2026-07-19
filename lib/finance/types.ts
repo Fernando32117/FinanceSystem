@@ -1,63 +1,69 @@
-export type IncomeKind = "formal_clt" | "informal" | "benefit";
+export type TipoEntrada = "clt" | "informal" | "beneficio";
 
-export type ExpenseCategory =
-  | "housing"
-  | "water"
-  | "electricity"
+export type CategoriaDespesa =
+  | "moradia"
+  | "agua"
+  | "luz"
   | "internet"
-  | "phone"
-  | "groceries"
-  | "transport"
-  | "health"
-  | "education"
-  | "leisure"
-  | "subscriptions"
-  | "insurance"
-  | "taxes"
-  | "credit_card"
-  | "loan_payroll"
-  | "loan_personal"
-  | "financing"
-  | "other";
+  | "telefone"
+  | "mercado"
+  | "transporte"
+  | "saude"
+  | "educacao"
+  | "lazer"
+  | "assinaturas"
+  | "seguro"
+  | "impostos"
+  | "cartao_credito"
+  | "emprestimo_consignado"
+  | "emprestimo_pessoal"
+  | "financiamento"
+  | "outros";
 
-export type GoalKind = "emergency_reserve" | "house_down_payment";
+export type TipoMeta = "reserva_emergencia" | "entrada_casa";
 
 type Base = {
   id: string;
-  user_id: string | null;
-  created_at: string;
+  usuario_id: string | null;
+  criado_em: string;
 };
 
-export type IncomeSource = Base & {
-  name: string;
-  amount_cents: number;
-  kind: IncomeKind;
-  active: boolean;
+export type Entrada = Base & {
+  nome: string;
+  tipo: TipoEntrada;
+  recorrente: boolean;
+  ativo: boolean;
 };
 
-export type Expense = Base & {
-  name: string;
-  category: ExpenseCategory;
-  amount_cents: number;
-  is_installment: boolean;
-  installments_total: number;
-  start_month: string | null;
-  is_estimate: boolean;
-  active: boolean;
+export type EntradaValor = Base & {
+  entrada_id: string;
+  mes: string;
+  valor_centavos: number;
 };
 
-export type ExpenseInstallment = Base & {
-  expense_id: string;
-  number: number;
-  due_month: string;
-  amount_cents: number;
+export type Despesa = Base & {
+  nome: string;
+  categoria: CategoriaDespesa;
+  valor_centavos: number;
+  parcelada: boolean;
+  total_parcelas: number;
+  mes_inicio: string | null;
+  estimativa: boolean;
+  ativo: boolean;
 };
 
-export type Goal = Base & {
-  name: string;
-  kind: GoalKind;
-  target_cents: number;
-  current_cents: number;
-  target_date: string | null;
-  notes: string | null;
+export type DespesaParcela = Base & {
+  despesa_id: string;
+  numero: number;
+  mes_referencia: string;
+  valor_centavos: number;
+};
+
+export type Meta = Base & {
+  nome: string;
+  tipo: TipoMeta;
+  alvo_centavos: number;
+  atual_centavos: number;
+  data_alvo: string | null;
+  observacoes: string | null;
 };

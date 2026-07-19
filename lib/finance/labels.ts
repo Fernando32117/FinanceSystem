@@ -1,31 +1,49 @@
-import type { ExpenseCategory } from "./types";
+import type { CategoriaDespesa, TipoEntrada } from "./types";
 
-// ordem usada no select e no agrupamento da lista
-export const EXPENSE_CATEGORIES: { value: ExpenseCategory; label: string }[] = [
-  { value: "housing", label: "Moradia" },
-  { value: "water", label: "Água" },
-  { value: "electricity", label: "Luz" },
-  { value: "internet", label: "Internet" },
-  { value: "phone", label: "Telefone / Celular" },
-  { value: "groceries", label: "Alimentação / Mercado" },
-  { value: "transport", label: "Transporte / Combustível" },
-  { value: "health", label: "Saúde" },
-  { value: "education", label: "Educação" },
-  { value: "leisure", label: "Lazer" },
-  { value: "subscriptions", label: "Assinaturas" },
-  { value: "insurance", label: "Seguro" },
-  { value: "taxes", label: "Impostos / Taxas" },
-  { value: "credit_card", label: "Cartão de Crédito" },
-  { value: "loan_payroll", label: "Empréstimo Consignado" },
-  { value: "loan_personal", label: "Empréstimo Pessoal" },
-  { value: "financing", label: "Financiamento" },
-  { value: "other", label: "Outros" },
+export const TIPOS_ENTRADA: { value: TipoEntrada; label: string }[] = [
+  { value: "clt", label: "Formal (CLT)" },
+  { value: "informal", label: "Informal" },
+  { value: "beneficio", label: "Benefício" },
 ];
 
-export const EXPENSE_CATEGORY_LABEL = Object.fromEntries(
-  EXPENSE_CATEGORIES.map((c) => [c.value, c.label]),
-) as Record<ExpenseCategory, string>;
+export const TIPO_ENTRADA_LABEL = Object.fromEntries(
+  TIPOS_ENTRADA.map((t) => [t.value, t.label]),
+) as Record<TipoEntrada, string>;
 
-export const EXPENSE_CATEGORY_VALUES = EXPENSE_CATEGORIES.map(
+export const TIPOS_ENTRADA_VALUES = TIPOS_ENTRADA.map((t) => t.value) as [
+  TipoEntrada,
+  ...TipoEntrada[],
+];
+
+// ordem usada no select e no agrupamento da lista
+export const CATEGORIAS_DESPESA: {
+  value: CategoriaDespesa;
+  label: string;
+}[] = [
+  { value: "moradia", label: "Moradia" },
+  { value: "agua", label: "Água" },
+  { value: "luz", label: "Luz" },
+  { value: "internet", label: "Internet" },
+  { value: "telefone", label: "Telefone / Celular" },
+  { value: "mercado", label: "Alimentação / Mercado" },
+  { value: "transporte", label: "Transporte / Combustível" },
+  { value: "saude", label: "Saúde" },
+  { value: "educacao", label: "Educação" },
+  { value: "lazer", label: "Lazer" },
+  { value: "assinaturas", label: "Assinaturas" },
+  { value: "seguro", label: "Seguro" },
+  { value: "impostos", label: "Impostos / Taxas" },
+  { value: "cartao_credito", label: "Cartão de Crédito" },
+  { value: "emprestimo_consignado", label: "Empréstimo Consignado" },
+  { value: "emprestimo_pessoal", label: "Empréstimo Pessoal" },
+  { value: "financiamento", label: "Financiamento" },
+  { value: "outros", label: "Outros" },
+];
+
+export const CATEGORIA_DESPESA_LABEL = Object.fromEntries(
+  CATEGORIAS_DESPESA.map((c) => [c.value, c.label]),
+) as Record<CategoriaDespesa, string>;
+
+export const CATEGORIAS_DESPESA_VALUES = CATEGORIAS_DESPESA.map(
   (c) => c.value,
-) as [ExpenseCategory, ...ExpenseCategory[]];
+) as [CategoriaDespesa, ...CategoriaDespesa[]];

@@ -1,38 +1,43 @@
-import { sumCents } from "../money";
-import { addMonths, currentMonthKey, totalForMonth } from "./installments";
-import type { Expense, ExpenseInstallment, IncomeSource } from "./types";
+import { totalDespesasNoMes } from "./despesas";
+import { totalEntradasNoMes } from "./entradas";
+import { mesAtual, somarMeses } from "./meses";
+import type {
+  Despesa,
+  DespesaParcela,
+  Entrada,
+  EntradaValor,
+} from "./types";
 
-export type CashflowMonth = {
-  month: string;
-  incomeCents: number;
-  expensesCents: number;
-  leftoverCents: number;
+export type MesFluxo = {
+  mes: string;
+  entradasCentavos: number;
+  despesasCentavos: number;
+  sobraCentavos: number;
 };
 
-// sobra = renda - (recorrentes + parcelas daquele mês)
-export function projectCashflow(
-  months: number,
-  income: IncomeSource[],
-  expenses: Expense[],
-  installments: ExpenseInstallment[],
-  start: Date = new Date(),
-): CashflowMonth[] {
-  const total = Number.isFinite(months) && months > 0 ? Math.trunc(months) : 0;
+// sobra = entradas do mes - despesas do mes
+export function projetarFluxo(
+  meses: number,
+  entradas: Entrada[],
+  valores: EntradaValor[],
+  despesas: Despesa[],
+  parcelas: DespesaParcela[],
+  inicio: Date = new Date(),
+): MesFluxo[] {
+  const total = Number.isFinite(meses) && meses > 0 ? Math.trunc(meses) : 0;
   if (total === 0) return [];
 
-  const incomeCents = sumCents(
-    income.filter((i) => i.active).map((i) => i.amount_cents),
-  );
-  const first = currentMonthKey(start);
+  const primeiro = mesAtual(inicio);
 
   return Array.from({ length: total }, (_, k) => {
-    const month = addMonths(first, k);
-    const expensesCents = totalForMonth(expenses, installments, month);
+    const mes = somarMeses(primeiro, k);
+    const entradasCentavos = totalEntradasNoMes(entradas, valores, mes);
+    const despesasCentavos = totalDespesasNoMes(despesas, parcelas, mes);
     return {
-      month,
-      incomeCents,
-      expensesCents,
-      leftoverCents: incomeCents - expensesCents,
+      mes,
+      entradasCentavos,
+      despesasCentavos,
+      sobraCentavos: entradasCentavos - despesasCentavos,
     };
   });
 }

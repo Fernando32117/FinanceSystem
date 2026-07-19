@@ -1,11 +1,11 @@
-import { listExpenses, listInstallments } from "@/lib/queries/expenses";
-import { ExpenseManager } from "@/components/finance/expense-manager";
+import { listarDespesas, listarParcelas } from "@/lib/queries/despesas";
+import { DespesaManager } from "@/components/finance/despesa-manager";
 
 export default async function DespesasPage() {
-  const [expenses, installments] = await Promise.all([
-    listExpenses(),
-    listInstallments(),
+  const [despesas, parcelas] = await Promise.all([
+    listarDespesas(),
+    listarParcelas(),
   ]);
 
-  return <ExpenseManager expenses={expenses} installments={installments} />;
+  return <DespesaManager despesas={despesas} parcelas={parcelas} />;
 }

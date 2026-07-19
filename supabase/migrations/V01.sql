@@ -1,127 +1,153 @@
-create table public.income_sources (
+create table public.entradas (
     id uuid primary key default gen_random_uuid (),
-    user_id uuid references auth.users (id) on delete set null default auth.uid (),
-    created_at timestamptz not null default now(),
-    name text not null,
-    amount_cents bigint not null default 0,
-    kind text not null check (
-        kind in (
-            'formal_clt',
+    usuario_id uuid references auth.users (id) on delete set null default auth.uid (),
+    criado_em timestamptz not null default now(),
+    nome text not null,
+    tipo text not null check (
+        tipo in (
+            'clt',
             'informal',
-            'benefit'
+            'beneficio'
         )
     ),
-    active boolean not null default true
+    recorrente boolean not null default true,
+    ativo boolean not null default true
 );
 
-create table public.expenses (
+-- linha do tempo de valores da entrada
+create table public.entrada_valores (
     id uuid primary key default gen_random_uuid (),
-    user_id uuid references auth.users (id) on delete set null default auth.uid (),
-    created_at timestamptz not null default now(),
-    name text not null,
-    category text not null check (
-        category in (
-            'housing',
-            'water',
-            'electricity',
+    usuario_id uuid references auth.users (id) on delete set null default auth.uid (),
+    criado_em timestamptz not null default now(),
+    entrada_id uuid not null references public.entradas (id) on delete cascade,
+    mes date not null,
+    valor_centavos bigint not null default 0,
+    constraint entrada_valores_mes_dia1 check (
+        extract(
+            day
+            from mes
+        ) = 1
+    ),
+    constraint entrada_valores_unico unique (entrada_id, mes)
+);
+
+create table public.despesas (
+    id uuid primary key default gen_random_uuid (),
+    usuario_id uuid references auth.users (id) on delete set null default auth.uid (),
+    criado_em timestamptz not null default now(),
+    nome text not null,
+    categoria text not null check (
+        categoria in (
+            'moradia',
+            'agua',
+            'luz',
             'internet',
-            'phone',
-            'groceries',
-            'transport',
-            'health',
-            'education',
-            'leisure',
-            'subscriptions',
-            'insurance',
-            'taxes',
-            'credit_card',
-            'loan_payroll',
-            'loan_personal',
-            'financing',
-            'other'
+            'telefone',
+            'mercado',
+            'transporte',
+            'saude',
+            'educacao',
+            'lazer',
+            'assinaturas',
+            'seguro',
+            'impostos',
+            'cartao_credito',
+            'emprestimo_consignado',
+            'emprestimo_pessoal',
+            'financiamento',
+            'outros'
         )
     ),
     -- recorrente: valor mensal. parcelada: valor de cada parcela.
-    amount_cents bigint not null default 0,
-    is_installment boolean not null default false,
-    installments_total int not null default 0 check (installments_total >= 0),
-    start_month date,
-    is_estimate boolean not null default false,
-    active boolean not null default true,
-    -- parcelada exige nº de parcelas e mês de início (dia 1)
-    constraint expenses_installment_fields check (
-        is_installment = false
+    valor_centavos bigint not null default 0,
+    parcelada boolean not null default false,
+    total_parcelas int not null default 0 check (total_parcelas >= 0),
+    mes_inicio date,
+    estimativa boolean not null default false,
+    ativo boolean not null default true,
+    constraint despesas_parcelada_campos check (
+        parcelada = false
         or (
-            installments_total >= 1
-            and start_month is not null
+            total_parcelas >= 1
+            and mes_inicio is not null
             and extract(
                 day
-                from start_month
+                from mes_inicio
             ) = 1
         )
     )
 );
 
 -- parcelas geradas automaticamente a partir da despesa parcelada
-create table public.expense_installments (
+create table public.despesa_parcelas (
     id uuid primary key default gen_random_uuid (),
-    user_id uuid references auth.users (id) on delete set null default auth.uid (),
-    created_at timestamptz not null default now(),
-    expense_id uuid not null references public.expenses (id) on delete cascade,
-    number int not null check (number >= 1),
-    due_month date not null,
-    amount_cents bigint not null default 0,
-    constraint expense_installments_month_day1 check (
+    usuario_id uuid references auth.users (id) on delete set null default auth.uid (),
+    criado_em timestamptz not null default now(),
+    despesa_id uuid not null references public.despesas (id) on delete cascade,
+    numero int not null check (numero >= 1),
+    mes_referencia date not null,
+    valor_centavos bigint not null default 0,
+    constraint despesa_parcelas_mes_dia1 check (
         extract(
             day
-            from due_month
+            from mes_referencia
         ) = 1
     ),
-    constraint expense_installments_unique unique (expense_id, number)
+    constraint despesa_parcelas_unico unique (despesa_id, numero)
 );
 
-create table public.goals (
+create table public.metas (
     id uuid primary key default gen_random_uuid (),
-    user_id uuid references auth.users (id) on delete set null default auth.uid (),
-    created_at timestamptz not null default now(),
-    name text not null,
-    kind text not null check (
-        kind in (
-            'emergency_reserve',
-            'house_down_payment'
+    usuario_id uuid references auth.users (id) on delete set null default auth.uid (),
+    criado_em timestamptz not null default now(),
+    nome text not null,
+    tipo text not null check (
+        tipo in (
+            'reserva_emergencia',
+            'entrada_casa'
         )
     ),
-    target_cents bigint not null default 0 check (target_cents >= 0),
-    current_cents bigint not null default 0 check (current_cents >= 0),
-    target_date date,
-    notes text
+    alvo_centavos bigint not null default 0 check (alvo_centavos >= 0),
+    atual_centavos bigint not null default 0 check (atual_centavos >= 0),
+    data_alvo date,
+    observacoes text
 );
 
-create index expense_installments_expense_id_idx on public.expense_installments (expense_id);
+create index entrada_valores_entrada_id_idx on public.entrada_valores (entrada_id);
 
-create index expense_installments_due_month_idx on public.expense_installments (due_month);
+create index entrada_valores_mes_idx on public.entrada_valores (mes);
 
-alter table public.income_sources enable row level security;
+create index despesa_parcelas_despesa_id_idx on public.despesa_parcelas (despesa_id);
 
-alter table public.expenses enable row level security;
+create index despesa_parcelas_mes_idx on public.despesa_parcelas (mes_referencia);
 
-alter table public.expense_installments enable row level security;
+alter table public.entradas enable row level security;
 
-alter table public.goals enable row level security;
+alter table public.entrada_valores enable row level security;
 
--- household: qualquer usuário autenticado acessa todos os registros
-create policy income_sources_shared on public.income_sources for all to authenticated using (true)
+alter table public.despesas enable row level security;
+
+alter table public.despesa_parcelas enable row level security;
+
+alter table public.metas enable row level security;
+
+-- household: qualquer usuario autenticado acessa todos os registros
+create policy entradas_compartilhado on public.entradas for all to authenticated using (true)
 with
     check (true);
 
-create policy expenses_shared on public.expenses for all to authenticated using (true)
+create policy entrada_valores_compartilhado on public.entrada_valores for all to authenticated using (true)
 with
     check (true);
 
-create policy expense_installments_shared on public.expense_installments for all to authenticated using (true)
+create policy despesas_compartilhado on public.despesas for all to authenticated using (true)
 with
     check (true);
 
-create policy goals_shared on public.goals for all to authenticated using (true)
+create policy despesa_parcelas_compartilhado on public.despesa_parcelas for all to authenticated using (true)
+with
+    check (true);
+
+create policy metas_compartilhado on public.metas for all to authenticated using (true)
 with
     check (true);

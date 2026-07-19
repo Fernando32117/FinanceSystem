@@ -18,24 +18,22 @@ import {
 import { toast } from "sonner";
 
 import {
-  createExpense,
-  deleteExpense,
-  updateExpense,
-} from "@/app/actions/expenses";
-import { expenseSchema, type ExpenseInput } from "@/lib/schemas";
+  atualizarDespesa,
+  criarDespesa,
+  excluirDespesa,
+} from "@/app/actions/despesas";
+import { despesaSchema, type DespesaInput } from "@/lib/schemas";
 import {
-  EXPENSE_CATEGORIES,
-  EXPENSE_CATEGORY_LABEL,
+  CATEGORIAS_DESPESA,
+  CATEGORIA_DESPESA_LABEL,
 } from "@/lib/finance/labels";
 import {
-  currentMonthKey,
-  expenseAmountForMonth,
-  formatMonth,
-  installmentRange,
-  monthKey,
-  totalForMonth,
-} from "@/lib/finance/installments";
-import type { Expense, ExpenseInstallment } from "@/lib/finance/types";
+  periodoParcelamento,
+  totalDespesasNoMes,
+  valorDespesaNoMes,
+} from "@/lib/finance/despesas";
+import { chaveMes, formatarMes, mesAtual } from "@/lib/finance/meses";
+import type { Despesa, DespesaParcela } from "@/lib/finance/types";
 import { formatBRL, sumCents } from "@/lib/money";
 import { MoneyInput } from "@/components/finance/money-input";
 import { Badge } from "@/components/ui/badge";
@@ -70,53 +68,53 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 
-const EMPTY: ExpenseInput = {
-  category: "housing",
-  name: "",
-  amount_cents: 0,
-  is_installment: false,
-  installments_total: 0,
-  start_month: null,
-  is_estimate: false,
-  active: true,
+const VAZIO: DespesaInput = {
+  categoria: "moradia",
+  nome: "",
+  valor_centavos: 0,
+  parcelada: false,
+  total_parcelas: 0,
+  mes_inicio: null,
+  estimativa: false,
+  ativo: true,
 };
 
-export function ExpenseManager({
-  expenses,
-  installments,
+export function DespesaManager({
+  despesas,
+  parcelas,
 }: {
-  expenses: Expense[];
-  installments: ExpenseInstallment[];
+  despesas: Despesa[];
+  parcelas: DespesaParcela[];
 }) {
   const router = useRouter();
   const [formOpen, setFormOpen] = React.useState(false);
   const [formNonce, setFormNonce] = React.useState(0);
-  const [editing, setEditing] = React.useState<Expense | null>(null);
-  const [deleting, setDeleting] = React.useState<Expense | null>(null);
-  const [viewing, setViewing] = React.useState<Expense | null>(null);
+  const [editando, setEditando] = React.useState<Despesa | null>(null);
+  const [excluindo, setExcluindo] = React.useState<Despesa | null>(null);
+  const [vendo, setVendo] = React.useState<Despesa | null>(null);
 
-  const month = currentMonthKey();
-  const monthTotal = totalForMonth(expenses, installments, month);
+  const mes = mesAtual();
+  const total = totalDespesasNoMes(despesas, parcelas, mes);
 
-  const active = expenses.filter((e) => e.active);
-  const estimates = active.filter((e) => e.is_estimate);
-  const estimatedCents = sumCents(
-    estimates.map((e) => expenseAmountForMonth(e, installments, month)),
+  const ativas = despesas.filter((d) => d.ativo);
+  const estimativas = ativas.filter((d) => d.estimativa);
+  const estimadoCentavos = sumCents(
+    estimativas.map((d) => valorDespesaNoMes(d, parcelas, mes)),
   );
 
-  const groups = EXPENSE_CATEGORIES.map((category) => {
-    const items = expenses.filter((e) => e.category === category.value);
+  const grupos = CATEGORIAS_DESPESA.map((categoria) => {
+    const itens = despesas.filter((d) => d.categoria === categoria.value);
     return {
-      ...category,
-      items,
+      ...categoria,
+      itens,
       subtotal: sumCents(
-        items.map((e) => expenseAmountForMonth(e, installments, month)),
+        itens.map((d) => valorDespesaNoMes(d, parcelas, mes)),
       ),
     };
-  }).filter((g) => g.items.length > 0);
+  }).filter((g) => g.itens.length > 0);
 
-  function open(expense: Expense | null) {
-    setEditing(expense);
+  function abrir(despesa: Despesa | null) {
+    setEditando(despesa);
     setFormNonce((n) => n + 1);
     setFormOpen(true);
   }
@@ -127,10 +125,10 @@ export function ExpenseManager({
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Despesas</h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            O que sai em {formatMonth(month)} — recorrentes e parcelas do mês.
+            O que sai em {formatarMes(mes)} — recorrentes e parcelas do mês.
           </p>
         </div>
-        <Button onClick={() => open(null)}>
+        <Button onClick={() => abrir(null)}>
           <Plus className="size-4" />
           Nova despesa
         </Button>
@@ -141,14 +139,14 @@ export function ExpenseManager({
           <CardContent className="p-4">
             <div className="text-muted-foreground flex items-center gap-1.5 text-sm">
               <TrendingDown className="size-4" />
-              Total de {formatMonth(month)}
+              Total de {formatarMes(mes)}
             </div>
             <p className="mt-1 text-2xl font-semibold tabular-nums text-rose-600 dark:text-rose-400">
-              {formatBRL(monthTotal)}
+              {formatBRL(total)}
             </p>
             <p className="text-muted-foreground mt-0.5 text-xs">
-              {active.length}{" "}
-              {active.length === 1 ? "despesa ativa" : "despesas ativas"}
+              {ativas.length}{" "}
+              {ativas.length === 1 ? "despesa ativa" : "despesas ativas"}
             </p>
           </CardContent>
         </Card>
@@ -160,18 +158,18 @@ export function ExpenseManager({
               Em estimativa
             </div>
             <p className="mt-1 text-2xl font-semibold tabular-nums text-amber-600 dark:text-amber-400">
-              {formatBRL(estimatedCents)}
+              {formatBRL(estimadoCentavos)}
             </p>
             <p className="text-muted-foreground mt-0.5 text-xs">
-              {estimates.length === 0
+              {estimativas.length === 0
                 ? "Todos os valores confirmados"
-                : `${estimates.length} ${estimates.length === 1 ? "valor ainda não confirmado" : "valores ainda não confirmados"}`}
+                : `${estimativas.length} ${estimativas.length === 1 ? "valor ainda não confirmado" : "valores ainda não confirmados"}`}
             </p>
           </CardContent>
         </Card>
       </div>
 
-      {expenses.length === 0 ? (
+      {despesas.length === 0 ? (
         <div className="border-border/60 bg-muted/30 flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed px-6 py-16 text-center">
           <div className="bg-muted text-muted-foreground flex size-12 items-center justify-center rounded-full">
             <TrendingDown className="size-6" />
@@ -181,34 +179,34 @@ export function ExpenseManager({
             Comece pelo básico: moradia, contas de casa e mercado. Financiamentos
             e empréstimos entram como parcelados.
           </p>
-          <Button variant="outline" size="sm" onClick={() => open(null)}>
+          <Button variant="outline" size="sm" onClick={() => abrir(null)}>
             <Plus className="size-4" />
             Adicionar a primeira
           </Button>
         </div>
       ) : (
         <div className="flex flex-col gap-5">
-          {groups.map((group) => (
-            <section key={group.value}>
+          {grupos.map((grupo) => (
+            <section key={grupo.value}>
               <div className="mb-2 flex items-baseline justify-between gap-3">
                 <h2 className="text-muted-foreground text-sm font-medium">
-                  {group.label}
+                  {grupo.label}
                 </h2>
                 <span className="text-muted-foreground text-sm tabular-nums">
-                  {formatBRL(group.subtotal)}
+                  {formatBRL(grupo.subtotal)}
                 </span>
               </div>
 
               <ul className="divide-border divide-y rounded-xl border">
-                {group.items.map((expense) => (
-                  <ExpenseRow
-                    key={expense.id}
-                    expense={expense}
-                    installments={installments}
-                    month={month}
-                    onView={() => setViewing(expense)}
-                    onEdit={() => open(expense)}
-                    onDelete={() => setDeleting(expense)}
+                {grupo.itens.map((despesa) => (
+                  <LinhaDespesa
+                    key={despesa.id}
+                    despesa={despesa}
+                    parcelas={parcelas}
+                    mes={mes}
+                    onVer={() => setVendo(despesa)}
+                    onEditar={() => abrir(despesa)}
+                    onExcluir={() => setExcluindo(despesa)}
                   />
                 ))}
               </ul>
@@ -216,58 +214,58 @@ export function ExpenseManager({
           ))}
 
           <div className="flex items-baseline justify-between gap-3 rounded-xl border px-4 py-3">
-            <span className="font-medium">Total de {formatMonth(month)}</span>
+            <span className="font-medium">Total de {formatarMes(mes)}</span>
             <span className="text-lg font-semibold tabular-nums text-rose-600 dark:text-rose-400">
-              {formatBRL(monthTotal)}
+              {formatBRL(total)}
             </span>
           </div>
         </div>
       )}
 
-      <ExpenseFormDialog
+      <FormDialog
         key={formNonce}
         open={formOpen}
         onOpenChange={setFormOpen}
-        editing={editing}
+        editando={editando}
         onDone={() => router.refresh()}
       />
 
-      <ViewDialog
-        expense={viewing}
-        installments={installments}
-        month={month}
-        onOpenChange={(o) => !o && setViewing(null)}
+      <VerDialog
+        despesa={vendo}
+        parcelas={parcelas}
+        mes={mes}
+        onOpenChange={(o) => !o && setVendo(null)}
       />
 
-      <DeleteDialog
-        expense={deleting}
-        onOpenChange={(o) => !o && setDeleting(null)}
+      <ExcluirDialog
+        despesa={excluindo}
+        onOpenChange={(o) => !o && setExcluindo(null)}
         onDone={() => router.refresh()}
       />
     </div>
   );
 }
 
-function ExpenseRow({
-  expense,
-  installments,
-  month,
-  onView,
-  onEdit,
-  onDelete,
+function LinhaDespesa({
+  despesa,
+  parcelas,
+  mes,
+  onVer,
+  onEditar,
+  onExcluir,
 }: {
-  expense: Expense;
-  installments: ExpenseInstallment[];
-  month: string;
-  onView: () => void;
-  onEdit: () => void;
-  onDelete: () => void;
+  despesa: Despesa;
+  parcelas: DespesaParcela[];
+  mes: string;
+  onVer: () => void;
+  onEditar: () => void;
+  onExcluir: () => void;
 }) {
-  const amount = expenseAmountForMonth(expense, installments, month);
-  const range = installmentRange(expense);
-  const paidSoFar = expense.is_installment
-    ? installments.filter(
-        (i) => i.expense_id === expense.id && monthKey(i.due_month) <= month,
+  const valor = valorDespesaNoMes(despesa, parcelas, mes);
+  const periodo = periodoParcelamento(despesa);
+  const pagas = despesa.parcelada
+    ? parcelas.filter(
+        (p) => p.despesa_id === despesa.id && chaveMes(p.mes_referencia) <= mes,
       ).length
     : 0;
 
@@ -275,8 +273,8 @@ function ExpenseRow({
     <li className="hover:bg-muted/40 flex flex-col gap-3 p-4 transition-colors sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium wrap-break-word">{expense.name}</span>
-          {expense.is_estimate && (
+          <span className="font-medium wrap-break-word">{despesa.nome}</span>
+          {despesa.estimativa && (
             <Badge
               variant="outline"
               className="gap-1 border-amber-500/40 text-amber-600 dark:text-amber-400"
@@ -285,19 +283,19 @@ function ExpenseRow({
               Estimativa
             </Badge>
           )}
-          {!expense.active && <Badge variant="outline">Inativa</Badge>}
+          {!despesa.ativo && <Badge variant="outline">Inativa</Badge>}
         </div>
 
         <div className="text-muted-foreground mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
-          {expense.is_installment && range ? (
+          {despesa.parcelada && periodo ? (
             <>
               <Badge variant="secondary" className="gap-1">
                 <CalendarRange className="size-3" />
-                {Math.min(paidSoFar, expense.installments_total)}/
-                {expense.installments_total}
+                {Math.min(pagas, despesa.total_parcelas)}/
+                {despesa.total_parcelas}
               </Badge>
               <span className="tabular-nums">
-                {formatMonth(range.start)} → {formatMonth(range.end)}
+                {formatarMes(periodo.inicio)} → {formatarMes(periodo.fim)}
               </span>
             </>
           ) : (
@@ -312,37 +310,37 @@ function ExpenseRow({
       <div className="flex items-center justify-between gap-2 sm:justify-end">
         <span
           className={`font-semibold tabular-nums ${
-            amount === 0
+            valor === 0
               ? "text-muted-foreground"
-              : expense.is_estimate
+              : despesa.estimativa
                 ? "text-amber-600 dark:text-amber-400"
                 : ""
           }`}
         >
-          {formatBRL(amount)}
+          {formatBRL(valor)}
         </span>
         <div className="flex gap-1">
           <Button
             variant="ghost"
             size="icon"
-            onClick={onView}
-            aria-label={`Ver detalhes de ${expense.name}`}
+            onClick={onVer}
+            aria-label={`Ver detalhes de ${despesa.nome}`}
           >
             <Eye className="size-4" />
           </Button>
           <Button
             variant="ghost"
             size="icon"
-            onClick={onEdit}
-            aria-label={`Editar ${expense.name}`}
+            onClick={onEditar}
+            aria-label={`Editar ${despesa.nome}`}
           >
             <Pencil className="size-4" />
           </Button>
           <Button
             variant="ghost"
             size="icon"
-            onClick={onDelete}
-            aria-label={`Excluir ${expense.name}`}
+            onClick={onExcluir}
+            aria-label={`Excluir ${despesa.nome}`}
           >
             <Trash2 className="size-4" />
           </Button>
@@ -352,86 +350,88 @@ function ExpenseRow({
   );
 }
 
-function ViewDialog({
-  expense,
-  installments,
-  month,
+function VerDialog({
+  despesa,
+  parcelas,
+  mes,
   onOpenChange,
 }: {
-  expense: Expense | null;
-  installments: ExpenseInstallment[];
-  month: string;
+  despesa: Despesa | null;
+  parcelas: DespesaParcela[];
+  mes: string;
   onOpenChange: (open: boolean) => void;
 }) {
-  if (!expense) return null;
+  if (!despesa) return null;
 
-  const rows = installments
-    .filter((i) => i.expense_id === expense.id)
-    .sort((a, b) => a.number - b.number);
-  const range = installmentRange(expense);
-  const total = sumCents(rows.map((r) => r.amount_cents));
+  const linhas = parcelas
+    .filter((p) => p.despesa_id === despesa.id)
+    .sort((a, b) => a.numero - b.numero);
+  const periodo = periodoParcelamento(despesa);
+  const total = sumCents(linhas.map((l) => l.valor_centavos));
 
   return (
-    <Dialog open={!!expense} onOpenChange={onOpenChange}>
+    <Dialog open={!!despesa} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{expense.name}</DialogTitle>
+          <DialogTitle>{despesa.nome}</DialogTitle>
           <DialogDescription>
-            {EXPENSE_CATEGORY_LABEL[expense.category]}
-            {expense.is_installment && range
-              ? ` · ${expense.installments_total}x de ${formatBRL(expense.amount_cents)}`
+            {CATEGORIA_DESPESA_LABEL[despesa.categoria]}
+            {despesa.parcelada && periodo
+              ? ` · ${despesa.total_parcelas}x de ${formatBRL(despesa.valor_centavos)}`
               : " · recorrente"}
           </DialogDescription>
         </DialogHeader>
 
-        {expense.is_installment ? (
+        {despesa.parcelada ? (
           <div className="flex flex-col gap-3">
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-lg border p-3">
                 <p className="text-muted-foreground text-xs">Período</p>
                 <p className="mt-0.5 font-medium">
-                  {range ? `${formatMonth(range.start)} → ${formatMonth(range.end)}` : "—"}
+                  {periodo
+                    ? `${formatarMes(periodo.inicio)} → ${formatarMes(periodo.fim)}`
+                    : "—"}
                 </p>
               </div>
               <div className="rounded-lg border p-3">
-                <p className="text-muted-foreground text-xs">Total do parcelamento</p>
+                <p className="text-muted-foreground text-xs">
+                  Total do parcelamento
+                </p>
                 <p className="mt-0.5 font-medium tabular-nums">
                   {formatBRL(total)}
                 </p>
               </div>
             </div>
 
-            {rows.length === 0 ? (
+            {linhas.length === 0 ? (
               <p className="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm">
                 Nenhuma parcela gerada.
               </p>
             ) : (
               <ul className="divide-border max-h-72 divide-y overflow-y-auto rounded-lg border">
-                {rows.map((row) => {
-                  const isCurrent = monthKey(row.due_month) === month;
-                  const isPast = monthKey(row.due_month) < month;
+                {linhas.map((linha) => {
+                  const atual = chaveMes(linha.mes_referencia) === mes;
+                  const passada = chaveMes(linha.mes_referencia) < mes;
                   return (
                     <li
-                      key={row.id}
+                      key={linha.id}
                       className={`flex items-center justify-between gap-3 px-4 py-2.5 text-sm ${
-                        isCurrent ? "bg-muted/60" : ""
+                        atual ? "bg-muted/60" : ""
                       }`}
                     >
                       <span className="flex items-center gap-2">
                         <span className="text-muted-foreground tabular-nums">
-                          {row.number}/{expense.installments_total}
+                          {linha.numero}/{despesa.total_parcelas}
                         </span>
-                        <span className={isPast ? "text-muted-foreground" : ""}>
-                          {formatMonth(row.due_month)}
+                        <span className={passada ? "text-muted-foreground" : ""}>
+                          {formatarMes(linha.mes_referencia)}
                         </span>
-                        {isCurrent && (
-                          <Badge variant="secondary">este mês</Badge>
-                        )}
+                        {atual && <Badge variant="secondary">este mês</Badge>}
                       </span>
                       <span
-                        className={`tabular-nums ${isPast ? "text-muted-foreground" : "font-medium"}`}
+                        className={`tabular-nums ${passada ? "text-muted-foreground" : "font-medium"}`}
                       >
-                        {formatBRL(row.amount_cents)}
+                        {formatBRL(linha.valor_centavos)}
                       </span>
                     </li>
                   );
@@ -444,7 +444,7 @@ function ViewDialog({
             <div className="rounded-lg border p-3">
               <p className="text-muted-foreground text-xs">Valor mensal</p>
               <p className="mt-0.5 text-lg font-semibold tabular-nums">
-                {formatBRL(expense.amount_cents)}
+                {formatBRL(despesa.valor_centavos)}
               </p>
             </div>
             <p className="text-muted-foreground text-sm">
@@ -458,15 +458,15 @@ function ViewDialog({
   );
 }
 
-function ExpenseFormDialog({
+function FormDialog({
   open,
   onOpenChange,
-  editing,
+  editando,
   onDone,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  editing: Expense | null;
+  editando: Despesa | null;
   onDone: () => void;
 }) {
   const {
@@ -474,37 +474,35 @@ function ExpenseFormDialog({
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<ExpenseInput>({
-    resolver: zodResolver(expenseSchema),
+  } = useForm<DespesaInput>({
+    resolver: zodResolver(despesaSchema),
     mode: "onBlur",
-    defaultValues: editing
+    defaultValues: editando
       ? {
-          category: editing.category,
-          name: editing.name,
-          amount_cents: editing.amount_cents,
-          is_installment: editing.is_installment,
-          installments_total: editing.installments_total,
-          start_month: editing.start_month
-            ? monthKey(editing.start_month)
-            : null,
-          is_estimate: editing.is_estimate,
-          active: editing.active,
+          categoria: editando.categoria,
+          nome: editando.nome,
+          valor_centavos: editando.valor_centavos,
+          parcelada: editando.parcelada,
+          total_parcelas: editando.total_parcelas,
+          mes_inicio: editando.mes_inicio ? chaveMes(editando.mes_inicio) : null,
+          estimativa: editando.estimativa,
+          ativo: editando.ativo,
         }
-      : EMPTY,
+      : VAZIO,
   });
 
-  const isInstallment = useWatch({ control, name: "is_installment" });
+  const parcelada = useWatch({ control, name: "parcelada" });
 
-  async function onSubmit(values: ExpenseInput) {
-    const result = editing
-      ? await updateExpense(editing.id, values)
-      : await createExpense(values);
+  async function onSubmit(values: DespesaInput) {
+    const result = editando
+      ? await atualizarDespesa(editando.id, values)
+      : await criarDespesa(values);
 
     if (!result.ok) {
       toast.error(result.error);
       return;
     }
-    toast.success(editing ? "Despesa atualizada." : "Despesa criada.");
+    toast.success(editando ? "Despesa atualizada." : "Despesa criada.");
     onOpenChange(false);
     onDone();
   }
@@ -513,7 +511,9 @@ function ExpenseFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{editing ? "Editar despesa" : "Nova despesa"}</DialogTitle>
+          <DialogTitle>
+            {editando ? "Editar despesa" : "Nova despesa"}
+          </DialogTitle>
           <DialogDescription>
             Escolha a categoria e informe se é recorrente ou parcelada.
           </DialogDescription>
@@ -522,17 +522,17 @@ function ExpenseFormDialog({
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-2">
-              <Label htmlFor="category">Categoria</Label>
+              <Label htmlFor="categoria">Categoria</Label>
               <Controller
                 control={control}
-                name="category"
+                name="categoria"
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger id="category" className="w-full">
+                    <SelectTrigger id="categoria" className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      {EXPENSE_CATEGORIES.map((c) => (
+                      {CATEGORIAS_DESPESA.map((c) => (
                         <SelectItem key={c.value} value={c.value}>
                           {c.label}
                         </SelectItem>
@@ -544,16 +544,16 @@ function ExpenseFormDialog({
             </div>
 
             <div className="flex flex-col gap-2">
-              <Label htmlFor="name">Nome</Label>
+              <Label htmlFor="nome">Nome</Label>
               <Input
-                id="name"
+                id="nome"
                 placeholder="Aluguel, Netflix, financiamento..."
-                aria-invalid={!!errors.name}
-                {...register("name")}
+                aria-invalid={!!errors.nome}
+                {...register("nome")}
               />
-              {errors.name && (
+              {errors.nome && (
                 <p className="text-destructive text-sm" role="alert">
-                  {errors.name.message}
+                  {errors.nome.message}
                 </p>
               )}
             </div>
@@ -561,7 +561,7 @@ function ExpenseFormDialog({
 
           <div className="flex items-start justify-between gap-4 rounded-lg border p-3">
             <div className="min-w-0">
-              <Label htmlFor="installment">É parcelada?</Label>
+              <Label htmlFor="parcelada">É parcelada?</Label>
               <p className="text-muted-foreground mt-1 text-xs">
                 Empréstimos, financiamentos e compras em X vezes. O sistema gera
                 as parcelas e elas somem quando acabam.
@@ -569,10 +569,10 @@ function ExpenseFormDialog({
             </div>
             <Controller
               control={control}
-              name="is_installment"
+              name="parcelada"
               render={({ field }) => (
                 <Switch
-                  id="installment"
+                  id="parcelada"
                   checked={field.value}
                   onCheckedChange={field.onChange}
                 />
@@ -581,39 +581,39 @@ function ExpenseFormDialog({
           </div>
 
           <div
-            className={`grid gap-4 ${isInstallment ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}
+            className={`grid gap-4 ${parcelada ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}
           >
             <div className="flex flex-col gap-2">
-              <Label htmlFor="amount">
-                {isInstallment ? "Valor da parcela" : "Valor mensal"}
+              <Label htmlFor="valor">
+                {parcelada ? "Valor da parcela" : "Valor mensal"}
               </Label>
               <Controller
                 control={control}
-                name="amount_cents"
+                name="valor_centavos"
                 render={({ field }) => (
                   <MoneyInput
-                    id="amount"
+                    id="valor"
                     value={field.value}
                     onValueChange={field.onChange}
                     onBlur={field.onBlur}
-                    aria-invalid={!!errors.amount_cents}
+                    aria-invalid={!!errors.valor_centavos}
                   />
                 )}
               />
-              {errors.amount_cents && (
+              {errors.valor_centavos && (
                 <p className="text-destructive text-sm" role="alert">
-                  {errors.amount_cents.message}
+                  {errors.valor_centavos.message}
                 </p>
               )}
             </div>
 
-            {isInstallment && (
+            {parcelada && (
               <>
                 <div className="flex flex-col gap-2">
                   <Label htmlFor="total">Nº de parcelas</Label>
                   <Controller
                     control={control}
-                    name="installments_total"
+                    name="total_parcelas"
                     render={({ field }) => (
                       <Input
                         id="total"
@@ -625,25 +625,25 @@ function ExpenseFormDialog({
                           field.onChange(Number(e.target.value || 0))
                         }
                         onBlur={field.onBlur}
-                        aria-invalid={!!errors.installments_total}
+                        aria-invalid={!!errors.total_parcelas}
                       />
                     )}
                   />
-                  {errors.installments_total && (
+                  {errors.total_parcelas && (
                     <p className="text-destructive text-sm" role="alert">
-                      {errors.installments_total.message}
+                      {errors.total_parcelas.message}
                     </p>
                   )}
                 </div>
 
                 <div className="flex flex-col gap-2">
-                  <Label htmlFor="start">1ª parcela</Label>
+                  <Label htmlFor="inicio">1ª parcela</Label>
                   <Controller
                     control={control}
-                    name="start_month"
+                    name="mes_inicio"
                     render={({ field }) => (
                       <Input
-                        id="start"
+                        id="inicio"
                         type="month"
                         value={field.value ?? ""}
                         onChange={(e) =>
@@ -652,13 +652,13 @@ function ExpenseFormDialog({
                           )
                         }
                         onBlur={field.onBlur}
-                        aria-invalid={!!errors.start_month}
+                        aria-invalid={!!errors.mes_inicio}
                       />
                     )}
                   />
-                  {errors.start_month && (
+                  {errors.mes_inicio && (
                     <p className="text-destructive text-sm" role="alert">
-                      {errors.start_month.message}
+                      {errors.mes_inicio.message}
                     </p>
                   )}
                 </div>
@@ -669,17 +669,17 @@ function ExpenseFormDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="flex items-start justify-between gap-4 rounded-lg border p-3">
               <div className="min-w-0">
-                <Label htmlFor="estimate">É estimativa?</Label>
+                <Label htmlFor="estimativa">É estimativa?</Label>
                 <p className="text-muted-foreground mt-1 text-xs">
                   Quando você ainda não tem o valor exato.
                 </p>
               </div>
               <Controller
                 control={control}
-                name="is_estimate"
+                name="estimativa"
                 render={({ field }) => (
                   <Switch
-                    id="estimate"
+                    id="estimativa"
                     checked={field.value}
                     onCheckedChange={field.onChange}
                   />
@@ -689,17 +689,17 @@ function ExpenseFormDialog({
 
             <div className="flex items-start justify-between gap-4 rounded-lg border p-3">
               <div className="min-w-0">
-                <Label htmlFor="active">Ativa</Label>
+                <Label htmlFor="ativo">Ativa</Label>
                 <p className="text-muted-foreground mt-1 text-xs">
                   Inativas não entram nos totais.
                 </p>
               </div>
               <Controller
                 control={control}
-                name="active"
+                name="ativo"
                 render={({ field }) => (
                   <Switch
-                    id="active"
+                    id="ativo"
                     checked={field.value}
                     onCheckedChange={field.onChange}
                   />
@@ -708,7 +708,7 @@ function ExpenseFormDialog({
             </div>
           </div>
 
-          {editing?.is_installment && (
+          {editando?.parcelada && (
             <p className="text-muted-foreground rounded-lg border p-3 text-xs">
               Salvar regera todas as parcelas a partir dos valores acima.
             </p>
@@ -717,7 +717,7 @@ function ExpenseFormDialog({
           <DialogFooter>
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="size-4 animate-spin" />}
-              {editing ? "Salvar" : "Criar"}
+              {editando ? "Salvar" : "Criar"}
             </Button>
           </DialogFooter>
         </form>
@@ -726,21 +726,21 @@ function ExpenseFormDialog({
   );
 }
 
-function DeleteDialog({
-  expense,
+function ExcluirDialog({
+  despesa,
   onOpenChange,
   onDone,
 }: {
-  expense: Expense | null;
+  despesa: Despesa | null;
   onOpenChange: (open: boolean) => void;
   onDone: () => void;
 }) {
   const [pending, setPending] = React.useState(false);
 
   async function handleDelete() {
-    if (!expense) return;
+    if (!despesa) return;
     setPending(true);
-    const result = await deleteExpense(expense.id);
+    const result = await excluirDespesa(despesa.id);
     setPending(false);
 
     if (!result.ok) {
@@ -753,13 +753,13 @@ function DeleteDialog({
   }
 
   return (
-    <AlertDialog open={!!expense} onOpenChange={onOpenChange}>
+    <AlertDialog open={!!despesa} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Excluir despesa</AlertDialogTitle>
           <AlertDialogDescription>
-            {expense?.name} será removida
-            {expense?.is_installment ? ", junto com todas as parcelas dela" : ""}.
+            {despesa?.nome} será removida
+            {despesa?.parcelada ? ", junto com todas as parcelas dela" : ""}.
             Esta ação não pode ser desfeita.
           </AlertDialogDescription>
         </AlertDialogHeader>
