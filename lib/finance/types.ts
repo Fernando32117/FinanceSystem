@@ -18,7 +18,6 @@ export type IncomeSource = Base & {
   name: string;
   amount_cents: number;
   kind: IncomeKind;
-  counts_for_credit: boolean;
   active: boolean;
 };
 

@@ -7,7 +7,6 @@ export type CashflowMonth = {
   month: string;
   date: Date;
   incomeCents: number;
-  provableIncomeCents: number;
   expensesCents: number;
   leftoverCents: number;
 };
@@ -24,9 +23,6 @@ export function projectCashflow(
 
   const activeIncome = income.filter((i) => i.active);
   const incomeCents = sumCents(activeIncome.map((i) => i.amount_cents));
-  const provableIncomeCents = sumCents(
-    activeIncome.filter((i) => i.counts_for_credit).map((i) => i.amount_cents),
-  );
   const expensesCents = sumCents(
     expenses.filter((e) => e.active).map((e) => e.amount_cents),
   );
@@ -39,7 +35,6 @@ export function projectCashflow(
       month: format(date, "yyyy-MM"),
       date,
       incomeCents,
-      provableIncomeCents,
       expensesCents,
       leftoverCents: incomeCents - expensesCents,
     };

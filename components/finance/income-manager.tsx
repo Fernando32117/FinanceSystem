@@ -2,9 +2,9 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Pencil, Plus, ShieldCheck, Trash2, TrendingUp } from "lucide-react";
+import { Loader2, Pencil, Plus, Trash2, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -58,7 +58,6 @@ const EMPTY: IncomeInput = {
   name: "",
   amount_cents: 0,
   kind: "formal_clt",
-  counts_for_credit: true,
   active: true,
 };
 
@@ -71,9 +70,6 @@ export function IncomeManager({ incomes }: { incomes: IncomeSource[] }) {
 
   const active = incomes.filter((i) => i.active);
   const totalCents = sumCents(active.map((i) => i.amount_cents));
-  const provableCents = sumCents(
-    active.filter((i) => i.counts_for_credit).map((i) => i.amount_cents),
-  );
 
   function open(income: IncomeSource | null) {
     setEditing(income);
@@ -96,21 +92,13 @@ export function IncomeManager({ incomes }: { incomes: IncomeSource[] }) {
         </Button>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <SummaryCard
-          icon={<TrendingUp className="size-4" />}
-          label="Renda total"
-          value={totalCents}
-          hint={`${active.length} ${active.length === 1 ? "fonte ativa" : "fontes ativas"}`}
-          accent
-        />
-        <SummaryCard
-          icon={<ShieldCheck className="size-4" />}
-          label="Renda comprovável"
-          value={provableCents}
-          hint="Considerada na análise de crédito"
-        />
-      </div>
+      <SummaryCard
+        icon={<TrendingUp className="size-4" />}
+        label="Renda total"
+        value={totalCents}
+        hint={`${active.length} ${active.length === 1 ? "fonte ativa" : "fontes ativas"}`}
+        accent
+      />
 
       {incomes.length === 0 ? (
         <div className="border-border/60 bg-muted/30 flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed px-6 py-16 text-center">
@@ -137,12 +125,6 @@ export function IncomeManager({ incomes }: { incomes: IncomeSource[] }) {
                 </div>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                   <Badge variant="secondary">{KIND_LABEL[income.kind]}</Badge>
-                  {income.counts_for_credit && (
-                    <Badge variant="outline" className="gap-1">
-                      <ShieldCheck className="size-3" />
-                      Comprovável
-                    </Badge>
-                  )}
                 </div>
               </div>
 
@@ -245,7 +227,6 @@ function IncomeFormDialog({
     control,
     register,
     handleSubmit,
-    setValue,
     formState: { errors, isSubmitting },
   } = useForm<IncomeInput>({
     resolver: zodResolver(incomeSchema),
@@ -255,14 +236,10 @@ function IncomeFormDialog({
           name: editing.name,
           amount_cents: editing.amount_cents,
           kind: editing.kind,
-          counts_for_credit: editing.counts_for_credit,
           active: editing.active,
         }
       : EMPTY,
   });
-
-  const kind = useWatch({ control, name: "kind" });
-  const isFormal = kind === "formal_clt";
 
   async function onSubmit(values: IncomeInput) {
     const result = editing
@@ -332,14 +309,7 @@ function IncomeFormDialog({
               control={control}
               name="kind"
               render={({ field }) => (
-                <Select
-                  value={field.value}
-                  onValueChange={(v: IncomeKind) => {
-                    field.onChange(v);
-                    // default automático; fora do CLT a renda não é comprovável
-                    setValue("counts_for_credit", v === "formal_clt");
-                  }}
-                >
+                <Select value={field.value} onValueChange={field.onChange}>
                   <SelectTrigger id="kind" className="w-full">
                     <SelectValue />
                   </SelectTrigger>
@@ -351,29 +321,6 @@ function IncomeFormDialog({
                     <SelectItem value="benefit">Benefício</SelectItem>
                   </SelectContent>
                 </Select>
-              )}
-            />
-          </div>
-
-          <div className="flex items-start justify-between gap-4 rounded-lg border p-3">
-            <div className="min-w-0">
-              <Label htmlFor="provable">Conta como renda comprovável?</Label>
-              <p className="text-muted-foreground mt-1 text-xs">
-                {isFormal
-                  ? "Entra na análise de crédito da Caixa."
-                  : "Só renda formal (CLT) pode ser comprovada."}
-              </p>
-            </div>
-            <Controller
-              control={control}
-              name="counts_for_credit"
-              render={({ field }) => (
-                <Switch
-                  id="provable"
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                  disabled={!isFormal}
-                />
               )}
             />
           </div>
