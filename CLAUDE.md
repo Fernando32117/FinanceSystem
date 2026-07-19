@@ -9,7 +9,9 @@ Contexto e regras para o Claude Code trabalhar neste repositório. Leia isto ant
 - **Multi-user, não single-user.** Depois de pronto vou dar acesso à minha esposa. **Login por e-mail + senha** (`signInWithPassword`), sem magic link. Há uma aba **Usuários** (`/usuarios`) com CRUD (criar/editar/excluir) via **service_role no servidor** (`SUPABASE_SERVICE_ROLE_KEY` no `.env`, nunca no client).
 - **Dados são COMPARTILHADOS (household).** O RLS é `to authenticated using (true)`: todo usuário logado vê e edita **todos** os registros (as despesas/dívidas/metas são do casal). `user_id` é só "quem cadastrou" (auditoria), preenchido por `default auth.uid()`, `on delete set null` (excluir uma conta não apaga os lançamentos dela). **Todas as tabelas de dados seguem esse modelo — não filtrar por `user_id = auth.uid()`.**
 - **A aba Usuários ainda não tem papel/admin** — qualquer usuário logado consegue gerenciar usuários (só não dá pra excluir a própria conta) e ver/editar todos os dados financeiros. Como só eu e minha esposa teremos conta, tudo bem por ora; endurecer se abrir pra terceiros.
-- **SQL da v1 num arquivo só:** `supabase/migrations/V01.sql` (todas as tabelas). Não espalhar em vários arquivos nesta fase.
+- **Dívidas ficaram FORA da v1.** Ter "Despesas" e "Dívidas" como abas separadas ficou ambíguo (parcela de financiamento é uma saída mensal como qualquer outra). Por ora **tudo que sai é despesa**. Foram removidos: aba/telas de dívidas, tabelas `debts` e `credit_card_schedule`, cronograma do cartão, ordenação avalanche e simulador de amortização. As seções §4 e §5 abaixo que falam de dívidas/cartão/amortização **não valem para a v1** — servem de referência se eu reintroduzir isso depois.
+- **Escopo da v1:** Entradas, Despesas, Metas, Fluxo, Dashboard e Usuários. Prioridade é subir no ar rápido.
+- **SQL da v1 num arquivo só:** `supabase/migrations/V01.sql` (income_sources, expenses, goals). Não espalhar em vários arquivos nesta fase.
 - **Comentários mínimos.** Só o essencial, de preferência em 1 linha. Nada de JSDoc verboso nem blocos grandes de teste comentados no código.
 
 ---

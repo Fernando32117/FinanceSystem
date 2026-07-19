@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  CreditCard,
   LayoutDashboard,
   LineChart,
   LogOut,
@@ -32,7 +31,6 @@ const NAV_ITEMS = [
   { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { title: "Entradas", href: "/entradas", icon: TrendingUp },
   { title: "Despesas", href: "/despesas", icon: TrendingDown },
-  { title: "Dívidas", href: "/dividas", icon: CreditCard },
   { title: "Metas", href: "/metas", icon: Target },
   { title: "Fluxo", href: "/fluxo", icon: LineChart },
   { title: "Usuários", href: "/usuarios", icon: Users },
