@@ -1,28 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 
+import { expenseSchema as schema, type ExpenseInput } from "@/lib/schemas";
 import { requireAuth } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/types";
-
-const schema = z.object({
-  name: z.string().trim().min(1, "Informe o nome."),
-  amount_cents: z.number().int().min(0, "Valor inválido."),
-  category: z.enum([
-    "housing",
-    "utilities",
-    "transport",
-    "insurance",
-    "variable",
-    "other",
-  ]),
-  is_estimate: z.boolean(),
-  active: z.boolean(),
-});
-
-export type ExpenseInput = z.input<typeof schema>;
 
 export async function createExpense(input: ExpenseInput): Promise<ActionResult> {
   await requireAuth();
