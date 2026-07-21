@@ -14,7 +14,7 @@ create table public.entradas (
     ativo boolean not null default true
 );
 
--- linha do tempo de valores da entrada
+-- linha do tempo de valores da entrada (vigencias)
 create table public.entrada_valores (
     id uuid primary key default gen_random_uuid (),
     usuario_id uuid references auth.users (id) on delete set null default auth.uid (),
@@ -58,15 +58,21 @@ create table public.despesas (
             'outros'
         )
     ),
-    -- recorrente: valor mensal. parcelada: valor de cada parcela.
+    tipo text not null default 'recorrente' check (
+        tipo in (
+            'recorrente',
+            'parcelada',
+            'variavel'
+        )
+    ),
     valor_centavos bigint not null default 0,
-    parcelada boolean not null default false,
     total_parcelas int not null default 0 check (total_parcelas >= 0),
     mes_inicio date,
+    vigencia_inicio date,
+    vigencia_fim date,
     estimativa boolean not null default false,
-    ativo boolean not null default true,
     constraint despesas_parcelada_campos check (
-        parcelada = false
+        tipo <> 'parcelada'
         or (
             total_parcelas >= 1
             and mes_inicio is not null
@@ -75,10 +81,31 @@ create table public.despesas (
                 from mes_inicio
             ) = 1
         )
+    ),
+    constraint despesas_vigencia_dia1 check (
+        (
+            vigencia_inicio is null
+            or extract(
+                day
+                from vigencia_inicio
+            ) = 1
+        )
+        and (
+            vigencia_fim is null
+            or extract(
+                day
+                from vigencia_fim
+            ) = 1
+        )
+    ),
+    constraint despesas_vigencia_ordem check (
+        vigencia_inicio is null
+        or vigencia_fim is null
+        or vigencia_fim >= vigencia_inicio
     )
 );
 
--- parcelas geradas automaticamente a partir da despesa parcelada
+-- parcelas geradas automaticamente (despesa parcelada)
 create table public.despesa_parcelas (
     id uuid primary key default gen_random_uuid (),
     usuario_id uuid references auth.users (id) on delete set null default auth.uid (),
@@ -94,6 +121,23 @@ create table public.despesa_parcelas (
         ) = 1
     ),
     constraint despesa_parcelas_unico unique (despesa_id, numero)
+);
+
+-- valores lancados por mes
+create table public.despesa_valores (
+    id uuid primary key default gen_random_uuid (),
+    usuario_id uuid references auth.users (id) on delete set null default auth.uid (),
+    criado_em timestamptz not null default now(),
+    despesa_id uuid not null references public.despesas (id) on delete cascade,
+    mes date not null,
+    valor_centavos bigint not null default 0,
+    constraint despesa_valores_mes_dia1 check (
+        extract(
+            day
+            from mes
+        ) = 1
+    ),
+    constraint despesa_valores_unico unique (despesa_id, mes)
 );
 
 create table public.metas (
@@ -121,6 +165,10 @@ create index despesa_parcelas_despesa_id_idx on public.despesa_parcelas (despesa
 
 create index despesa_parcelas_mes_idx on public.despesa_parcelas (mes_referencia);
 
+create index despesa_valores_despesa_id_idx on public.despesa_valores (despesa_id);
+
+create index despesa_valores_mes_idx on public.despesa_valores (mes);
+
 alter table public.entradas enable row level security;
 
 alter table public.entrada_valores enable row level security;
@@ -128,6 +176,8 @@ alter table public.entrada_valores enable row level security;
 alter table public.despesas enable row level security;
 
 alter table public.despesa_parcelas enable row level security;
+
+alter table public.despesa_valores enable row level security;
 
 alter table public.metas enable row level security;
 
@@ -145,6 +195,10 @@ with
     check (true);
 
 create policy despesa_parcelas_compartilhado on public.despesa_parcelas for all to authenticated using (true)
+with
+    check (true);
+
+create policy despesa_valores_compartilhado on public.despesa_valores for all to authenticated using (true)
 with
     check (true);
 

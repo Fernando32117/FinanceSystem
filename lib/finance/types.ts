@@ -41,21 +41,30 @@ export type EntradaValor = Base & {
   valor_centavos: number;
 };
 
+export type TipoDespesa = "recorrente" | "parcelada" | "variavel";
+
 export type Despesa = Base & {
   nome: string;
   categoria: CategoriaDespesa;
+  tipo: TipoDespesa;
   valor_centavos: number;
-  parcelada: boolean;
   total_parcelas: number;
   mes_inicio: string | null;
+  vigencia_inicio: string | null;
+  vigencia_fim: string | null;
   estimativa: boolean;
-  ativo: boolean;
 };
 
 export type DespesaParcela = Base & {
   despesa_id: string;
   numero: number;
   mes_referencia: string;
+  valor_centavos: number;
+};
+
+export type DespesaValor = Base & {
+  despesa_id: string;
+  mes: string;
   valor_centavos: number;
 };
 

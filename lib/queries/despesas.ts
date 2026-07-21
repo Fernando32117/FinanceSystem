@@ -1,7 +1,11 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
-import type { Despesa, DespesaParcela } from "@/lib/finance/types";
+import type {
+  Despesa,
+  DespesaParcela,
+  DespesaValor,
+} from "@/lib/finance/types";
 
 export async function listarDespesas(): Promise<Despesa[]> {
   const supabase = await createClient();
@@ -23,4 +27,15 @@ export async function listarParcelas(): Promise<DespesaParcela[]> {
 
   if (error) throw error;
   return (data ?? []) as DespesaParcela[];
+}
+
+export async function listarDespesaValores(): Promise<DespesaValor[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("despesa_valores")
+    .select("*")
+    .order("mes", { ascending: true });
+
+  if (error) throw error;
+  return (data ?? []) as DespesaValor[];
 }

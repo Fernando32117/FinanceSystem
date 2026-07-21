@@ -4,6 +4,7 @@ import { mesAtual, somarMeses } from "./meses";
 import type {
   Despesa,
   DespesaParcela,
+  DespesaValor,
   Entrada,
   EntradaValor,
 } from "./types";
@@ -19,9 +20,10 @@ export type MesFluxo = {
 export function projetarFluxo(
   meses: number,
   entradas: Entrada[],
-  valores: EntradaValor[],
+  entradaValores: EntradaValor[],
   despesas: Despesa[],
-  parcelas: DespesaParcela[],
+  despesaParcelas: DespesaParcela[],
+  despesaValores: DespesaValor[],
   inicio: Date = new Date(),
 ): MesFluxo[] {
   const total = Number.isFinite(meses) && meses > 0 ? Math.trunc(meses) : 0;
@@ -31,8 +33,14 @@ export function projetarFluxo(
 
   return Array.from({ length: total }, (_, k) => {
     const mes = somarMeses(primeiro, k);
-    const entradasCentavos = totalEntradasNoMes(entradas, valores, mes);
-    const despesasCentavos = totalDespesasNoMes(despesas, parcelas, mes);
+    const entradasCentavos = totalEntradasNoMes(entradas, entradaValores, mes);
+    const despesasCentavos = totalDespesasNoMes(
+      despesas,
+      despesaParcelas,
+      despesaValores,
+      mes,
+      primeiro,
+    );
     return {
       mes,
       entradasCentavos,
