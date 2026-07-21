@@ -10,8 +10,7 @@ create table public.entradas (
             'beneficio'
         )
     ),
-    recorrente boolean not null default true,
-    ativo boolean not null default true
+    recorrente boolean not null default true
 );
 
 -- linha do tempo de valores da entrada (vigencias)

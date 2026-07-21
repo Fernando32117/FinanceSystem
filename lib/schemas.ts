@@ -11,13 +11,19 @@ export const entradaSchema = z.object({
 	nome: z.string().trim().min(1, "Informe o nome."),
 	tipo: z.enum(TIPOS_ENTRADA_VALUES),
 	recorrente: z.boolean(),
-	ativo: z.boolean(),
 	valor_centavos: z.number().int().min(0, "Valor inválido."),
-	// recorrente: mês em que esse valor passa a valer. pontual: mês do lançamento.
 	mes,
 });
 
 export type EntradaInput = z.infer<typeof entradaSchema>;
+
+export const entradaValorSchema = z.object({
+	entrada_id: z.uuid(),
+	mes,
+	valor_centavos: z.number().int().min(0, "Valor inválido."),
+});
+
+export type EntradaValorInput = z.infer<typeof entradaValorSchema>;
 
 export const despesaSchema = z
 	.object({
