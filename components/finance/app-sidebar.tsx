@@ -22,6 +22,7 @@ import {
 	SidebarFooter,
 	SidebarGroup,
 	SidebarGroupContent,
+	SidebarGroupLabel,
 	SidebarHeader,
 	SidebarMenu,
 	SidebarMenuButton,
@@ -29,14 +30,33 @@ import {
 	SidebarRail,
 } from "@/components/ui/sidebar";
 
-const NAV_ITEMS = [
-	{ title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-	{ title: "Entradas", href: "/entradas", icon: TrendingUp },
-	{ title: "Despesas", href: "/despesas", icon: TrendingDown },
-	{ title: "Metas", href: "/metas", icon: Target },
-	{ title: "Fluxo", href: "/fluxo", icon: LineChart },
-	{ title: "Usuários", href: "/usuarios", icon: Users },
+const NAV_GROUPS = [
+	{
+		label: null,
+		items: [{ title: "Dashboard", href: "/dashboard", icon: LayoutDashboard }],
+	},
+	{
+		label: "Movimentação",
+		items: [
+			{ title: "Entradas", href: "/entradas", icon: TrendingUp },
+			{ title: "Despesas", href: "/despesas", icon: TrendingDown },
+		],
+	},
+	{
+		label: "Planejamento",
+		items: [
+			{ title: "Metas", href: "/metas", icon: Target },
+			{ title: "Fluxo", href: "/fluxo", icon: LineChart },
+		],
+	},
+	{
+		label: "Administração",
+		items: [{ title: "Usuários", href: "/usuarios", icon: Users }],
+	},
 ] as const;
+
+const ITEM_ATIVO =
+	"data-[active=true]:bg-transparent data-[active=true]:bg-linear-to-r data-[active=true]:from-sidebar-primary/20 data-[active=true]:to-sidebar-primary/0 data-[active=true]:font-semibold data-[active=true]:text-sidebar-foreground data-[active=true]:ring-1 data-[active=true]:ring-inset data-[active=true]:ring-sidebar-primary/25";
 
 type AppSidebarProps = {
 	userName: string;
@@ -53,8 +73,11 @@ export function AppSidebar({
 
 	return (
 		<Sidebar collapsible="icon" variant="sidebar">
-			<SidebarHeader className="items-center py-5">
-				<Link className="flex items-center gap-2" href={NAV_ITEMS[0].href}>
+			<SidebarHeader className="py-4">
+				<Link
+					className="flex items-center gap-2 px-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+					href="/dashboard"
+				>
 					<div className="bg-primary text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
 						<Wallet className="size-4" />
 					</div>
@@ -65,41 +88,52 @@ export function AppSidebar({
 			</SidebarHeader>
 
 			<SidebarContent>
-				<SidebarGroup>
-					<SidebarGroupContent>
-						<SidebarMenu className="mt-3 gap-4">
-							{NAV_ITEMS.map((item) => {
-								const active =
-									pathname === item.href ||
-									pathname.startsWith(`${item.href}/`);
-								return (
-									<SidebarMenuItem key={item.href}>
-										<SidebarMenuButton
-											asChild
-											isActive={active}
-											tooltip={item.title}
-										>
-											<Link href={item.href}>
-												<item.icon className="size-4" />
-												<span>{item.title}</span>
-											</Link>
-										</SidebarMenuButton>
-									</SidebarMenuItem>
-								);
-							})}
-						</SidebarMenu>
-					</SidebarGroupContent>
-				</SidebarGroup>
+				{NAV_GROUPS.map((grupo, i) => (
+					<SidebarGroup key={grupo.label ?? `g-${i}`}>
+						{grupo.label && (
+							<SidebarGroupLabel className="text-[10px] font-semibold tracking-wider uppercase">
+								{grupo.label}
+							</SidebarGroupLabel>
+						)}
+						<SidebarGroupContent>
+							<SidebarMenu className="gap-1">
+								{grupo.items.map((item) => {
+									const active =
+										pathname === item.href ||
+										pathname.startsWith(`${item.href}/`);
+									return (
+										<SidebarMenuItem key={item.href}>
+											<SidebarMenuButton
+												asChild
+												isActive={active}
+												tooltip={item.title}
+												className={ITEM_ATIVO}
+											>
+												<Link href={item.href}>
+													<item.icon className="size-4" />
+													<span className="truncate">{item.title}</span>
+													{active && (
+														<span className="bg-sidebar-primary ml-auto size-2 shrink-0 rounded-full group-data-[collapsible=icon]:hidden" />
+													)}
+												</Link>
+											</SidebarMenuButton>
+										</SidebarMenuItem>
+									);
+								})}
+							</SidebarMenu>
+						</SidebarGroupContent>
+					</SidebarGroup>
+				))}
 			</SidebarContent>
 
 			<SidebarFooter>
-				<div className="border-sidebar-border/50 bg-sidebar-accent/30 mb-0 flex items-center gap-3 rounded-lg border px-3 py-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-					<Avatar className="border-sidebar-border/60 size-10 border">
-						<AvatarFallback className="bg-primary text-primary-foreground text-sm font-semibold">
+				<div className="border-sidebar-border/60 bg-sidebar-accent/40 flex items-center gap-2 rounded-lg border p-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:bg-transparent group-data-[collapsible=icon]:p-0">
+					<Avatar className="border-sidebar-border/60 size-9 shrink-0 border">
+						<AvatarFallback className="bg-primary text-primary-foreground text-xs font-semibold">
 							{userInitials}
 						</AvatarFallback>
 					</Avatar>
-					<div className="min-w-0 group-data-[collapsible=icon]:hidden">
+					<div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
 						<p className="text-sidebar-foreground truncate text-sm font-medium">
 							{userName}
 						</p>
@@ -107,26 +141,18 @@ export function AppSidebar({
 							{userEmail}
 						</p>
 					</div>
-				</div>
-				<div className="flex items-center gap-2 group-data-[collapsible=icon]:flex-col">
-					<form action={signOut} className="flex-1">
-						<SidebarMenu>
-							<SidebarMenuItem>
-								<SidebarMenuButton asChild>
-									<button
-										type="submit"
-										className="bg-primary text-primary-foreground inline-flex items-center gap-2 rounded px-4 py-2 font-medium hover:bg-gray-500"
-									>
-										<LogOut className="size-4" />
-										<span className="group-data-[collapsible=icon]:hidden">
-											Sair
-										</span>
-									</button>
-								</SidebarMenuButton>
-							</SidebarMenuItem>
-						</SidebarMenu>
-					</form>
-					<ThemeToggle />
+					<div className="flex items-center gap-0.5 group-data-[collapsible=icon]:hidden">
+						<ThemeToggle />
+						<form action={signOut}>
+							<button
+								type="submit"
+								aria-label="Sair"
+								className="text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground flex size-8 items-center justify-center rounded-md transition-colors"
+							>
+								<LogOut className="size-4" />
+							</button>
+						</form>
+					</div>
 				</div>
 			</SidebarFooter>
 

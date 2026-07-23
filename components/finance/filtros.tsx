@@ -49,8 +49,8 @@ const MESES_NOME = [
 export function SeletorMes({
 	mes,
 	onMesChange,
-	anosAntes = 5,
-	anosDepois = 5,
+	anosAntes = 10,
+	anosDepois = 15,
 	className,
 }: {
 	mes: string;
@@ -78,10 +78,16 @@ export function SeletorMes({
 	}
 
 	return (
-		<div className={cn("flex items-center gap-1.5", className)}>
+		<div
+			className={cn(
+				"inline-flex items-center gap-1 rounded-xl border bg-card p-1 shadow-sm",
+				className,
+			)}
+		>
 			<Button
-				variant="outline"
+				variant="default"
 				size="icon"
+				className="size-8 cursor-pointer"
 				onClick={() => onMesChange(somarMeses(mes, -1))}
 				aria-label="Mês anterior"
 			>
@@ -89,7 +95,10 @@ export function SeletorMes({
 			</Button>
 
 			<Select value={mesStr} onValueChange={(v) => comMes(Number(v))}>
-				<SelectTrigger className="w-32" aria-label="Mês">
+				<SelectTrigger
+					className="h-8 w-28 border-0 bg-transparent font-medium shadow-none hover:bg-accent"
+					aria-label="Mês"
+				>
 					<SelectValue />
 				</SelectTrigger>
 				<SelectContent>
@@ -102,7 +111,10 @@ export function SeletorMes({
 			</Select>
 
 			<Select value={anoStr} onValueChange={(v) => comAno(Number(v))}>
-				<SelectTrigger className="w-24" aria-label="Ano">
+				<SelectTrigger
+					className="h-8 w-20 border-0 bg-transparent font-medium tabular-nums shadow-none hover:bg-accent"
+					aria-label="Ano"
+				>
 					<SelectValue />
 				</SelectTrigger>
 				<SelectContent>
@@ -115,8 +127,9 @@ export function SeletorMes({
 			</Select>
 
 			<Button
-				variant="outline"
+				variant="default"
 				size="icon"
+				className="size-8 cursor-pointer"
 				onClick={() => onMesChange(somarMeses(mes, 1))}
 				aria-label="Próximo mês"
 			>
