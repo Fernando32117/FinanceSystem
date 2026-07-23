@@ -45,6 +45,12 @@ import type {
 } from "@/lib/finance/types";
 import { formatBRL, sumCents } from "@/lib/money";
 import { MoneyInput } from "@/components/finance/money-input";
+import {
+	FILTRO_TODOS,
+	Filtros,
+	SeletorMes,
+	type CampoFiltro,
+} from "@/components/finance/filtros";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -99,7 +105,11 @@ export function DespesaManager({
 	const [excluindo, setExcluindo] = React.useState<Despesa | null>(null);
 	const [vendo, setVendo] = React.useState<Despesa | null>(null);
 
-	const mes = mesAtual();
+	const [mes, setMes] = React.useState(mesAtual);
+	const [busca, setBusca] = React.useState("");
+	const [categoria, setCategoria] = React.useState(FILTRO_TODOS);
+	const [tipoFiltro, setTipoFiltro] = React.useState(FILTRO_TODOS);
+
 	const total = totalDespesasNoMes(despesas, parcelas, valores, mes);
 
 	const noMes = despesas.filter((d) => despesaVigenteNoMes(d, mes));
@@ -110,8 +120,42 @@ export function DespesaManager({
 		estimativas.map((d) => valorDespesaNoMes(d, parcelas, valores, mes)),
 	);
 
+	const despesasFiltradas = React.useMemo(() => {
+		const q = busca.trim().toLowerCase();
+		return despesas.filter((d) => {
+			if (q && !d.nome.toLowerCase().includes(q)) return false;
+			if (categoria !== FILTRO_TODOS && d.categoria !== categoria) return false;
+			if (tipoFiltro !== FILTRO_TODOS && d.tipo !== tipoFiltro) return false;
+			return true;
+		});
+	}, [despesas, busca, categoria, tipoFiltro]);
+
+	const filtroAtivo =
+		busca.trim() !== "" ||
+		categoria !== FILTRO_TODOS ||
+		tipoFiltro !== FILTRO_TODOS;
+
+	const campos: CampoFiltro[] = [
+		{
+			id: "categoria",
+			label: "Categoria",
+			valor: categoria,
+			onChange: setCategoria,
+			opcoes: CATEGORIAS_DESPESA,
+		},
+		{
+			id: "tipo",
+			label: "Tipo",
+			valor: tipoFiltro,
+			onChange: setTipoFiltro,
+			opcoes: MODOS,
+		},
+	];
+
 	const grupos = CATEGORIAS_DESPESA.map((categoria) => {
-		const itens = despesas.filter((d) => d.categoria === categoria.value);
+		const itens = despesasFiltradas.filter(
+			(d) => d.categoria === categoria.value,
+		);
 		return {
 			...categoria,
 			itens,
@@ -120,6 +164,8 @@ export function DespesaManager({
 			),
 		};
 	}).filter((g) => g.itens.length > 0);
+
+	const totalVisivel = sumCents(grupos.map((g) => g.subtotal));
 
 	function abrir(despesa: Despesa | null) {
 		setEditando(despesa);
@@ -136,10 +182,13 @@ export function DespesaManager({
 						O que sai em {formatarMes(mes)}.
 					</p>
 				</div>
-				<Button onClick={() => abrir(null)}>
-					<Plus className="size-4" />
-					Nova despesa
-				</Button>
+				<div className="flex items-center gap-2">
+					<SeletorMes mes={mes} onMesChange={setMes} />
+					<Button onClick={() => abrir(null)}>
+						<Plus className="size-4" />
+						Nova despesa
+					</Button>
+				</div>
 			</div>
 
 			<div className="grid gap-3 sm:grid-cols-2">
@@ -194,40 +243,59 @@ export function DespesaManager({
 				</div>
 			) : (
 				<div className="flex flex-col gap-5">
-					{grupos.map((grupo) => (
-						<section key={grupo.value}>
-							<div className="mb-2 flex items-baseline justify-between gap-3">
-								<h2 className="text-muted-foreground text-sm font-medium">
-									{grupo.label}
-								</h2>
-								<span className="text-muted-foreground text-sm tabular-nums">
-									{formatBRL(grupo.subtotal)}
+					<Filtros
+						busca={busca}
+						onBuscaChange={setBusca}
+						buscaPlaceholder="Buscar despesa..."
+						campos={campos}
+					/>
+
+					{grupos.length === 0 ? (
+						<p className="text-muted-foreground rounded-xl border border-dashed p-8 text-center text-sm">
+							Nenhuma despesa corresponde aos filtros.
+						</p>
+					) : (
+						<>
+							{grupos.map((grupo) => (
+								<section key={grupo.value}>
+									<div className="mb-2 flex items-baseline justify-between gap-3">
+										<h2 className="text-muted-foreground text-sm font-medium">
+											{grupo.label}
+										</h2>
+										<span className="text-muted-foreground text-sm tabular-nums">
+											{formatBRL(grupo.subtotal)}
+										</span>
+									</div>
+
+									<ul className="divide-border divide-y rounded-xl border">
+										{grupo.itens.map((despesa) => (
+											<LinhaDespesa
+												key={despesa.id}
+												despesa={despesa}
+												parcelas={parcelas}
+												valores={valores}
+												mes={mes}
+												onVer={() => setVendo(despesa)}
+												onEditar={() => abrir(despesa)}
+												onExcluir={() => setExcluindo(despesa)}
+											/>
+										))}
+									</ul>
+								</section>
+							))}
+
+							<div className="flex items-baseline justify-between gap-3 rounded-xl border px-4 py-3">
+								<span className="font-medium">
+									{filtroAtivo
+										? "Total filtrado"
+										: `Total de ${formatarMes(mes)}`}
+								</span>
+								<span className="text-lg font-semibold tabular-nums text-rose-600 dark:text-rose-400">
+									{formatBRL(totalVisivel)}
 								</span>
 							</div>
-
-							<ul className="divide-border divide-y rounded-xl border">
-								{grupo.itens.map((despesa) => (
-									<LinhaDespesa
-										key={despesa.id}
-										despesa={despesa}
-										parcelas={parcelas}
-										valores={valores}
-										mes={mes}
-										onVer={() => setVendo(despesa)}
-										onEditar={() => abrir(despesa)}
-										onExcluir={() => setExcluindo(despesa)}
-									/>
-								))}
-							</ul>
-						</section>
-					))}
-
-					<div className="flex items-baseline justify-between gap-3 rounded-xl border px-4 py-3">
-						<span className="font-medium">Total de {formatarMes(mes)}</span>
-						<span className="text-lg font-semibold tabular-nums text-rose-600 dark:text-rose-400">
-							{formatBRL(total)}
-						</span>
-					</div>
+						</>
+					)}
 				</div>
 			)}
 

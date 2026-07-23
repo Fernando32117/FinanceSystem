@@ -41,6 +41,12 @@ import {
 import type { Entrada, EntradaValor } from "@/lib/finance/types";
 import { formatBRL } from "@/lib/money";
 import { MoneyInput } from "@/components/finance/money-input";
+import {
+	FILTRO_TODOS,
+	Filtros,
+	SeletorMes,
+	type CampoFiltro,
+} from "@/components/finance/filtros";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -87,11 +93,49 @@ export function EntradaManager({
 	const [excluindo, setExcluindo] = React.useState<Entrada | null>(null);
 	const [vendo, setVendo] = React.useState<Entrada | null>(null);
 
-	const mes = mesAtual();
+	const [mes, setMes] = React.useState(mesAtual);
+	const [busca, setBusca] = React.useState("");
+	const [tipo, setTipo] = React.useState(FILTRO_TODOS);
+	const [recorrencia, setRecorrencia] = React.useState(FILTRO_TODOS);
+
 	const total = totalEntradasNoMes(entradas, valores, mes);
 	const comRenda = entradas.filter(
 		(e) => valorEntradaNoMes(e, valores, mes) > 0,
 	);
+
+	const entradasFiltradas = React.useMemo(() => {
+		const q = busca.trim().toLowerCase();
+		return entradas.filter((e) => {
+			if (q && !e.nome.toLowerCase().includes(q)) return false;
+			if (tipo !== FILTRO_TODOS && e.tipo !== tipo) return false;
+			if (
+				recorrencia !== FILTRO_TODOS &&
+				(recorrencia === "recorrente") !== e.recorrente
+			)
+				return false;
+			return true;
+		});
+	}, [entradas, busca, tipo, recorrencia]);
+
+	const campos: CampoFiltro[] = [
+		{
+			id: "tipo",
+			label: "Tipo",
+			valor: tipo,
+			onChange: setTipo,
+			opcoes: TIPOS_ENTRADA,
+		},
+		{
+			id: "recorrencia",
+			label: "Recorrência",
+			valor: recorrencia,
+			onChange: setRecorrencia,
+			opcoes: [
+				{ value: "recorrente", label: "Recorrente" },
+				{ value: "avulsa", label: "Avulsa" },
+			],
+		},
+	];
 
 	function abrir(entrada: Entrada | null) {
 		setEditando(entrada);
@@ -108,10 +152,13 @@ export function EntradaManager({
 						O que entra em {formatarMes(mes)} — recorrentes e avulsas do mês.
 					</p>
 				</div>
-				<Button onClick={() => abrir(null)}>
-					<Plus className="size-4" />
-					Nova entrada
-				</Button>
+				<div className="flex items-center gap-2">
+					<SeletorMes mes={mes} onMesChange={setMes} />
+					<Button onClick={() => abrir(null)}>
+						<Plus className="size-4" />
+						Nova entrada
+					</Button>
+				</div>
 			</div>
 
 			<Card>
@@ -146,19 +193,34 @@ export function EntradaManager({
 					</Button>
 				</div>
 			) : (
-				<ul className="divide-border divide-y rounded-xl border">
-					{entradas.map((entrada) => (
-						<LinhaEntrada
-							key={entrada.id}
-							entrada={entrada}
-							valores={valores}
-							mes={mes}
-							onVer={() => setVendo(entrada)}
-							onEditar={() => abrir(entrada)}
-							onExcluir={() => setExcluindo(entrada)}
-						/>
-					))}
-				</ul>
+				<div className="flex flex-col gap-4">
+					<Filtros
+						busca={busca}
+						onBuscaChange={setBusca}
+						buscaPlaceholder="Buscar entrada..."
+						campos={campos}
+					/>
+
+					{entradasFiltradas.length === 0 ? (
+						<p className="text-muted-foreground rounded-xl border border-dashed p-8 text-center text-sm">
+							Nenhuma entrada corresponde aos filtros.
+						</p>
+					) : (
+						<ul className="divide-border divide-y rounded-xl border">
+							{entradasFiltradas.map((entrada) => (
+								<LinhaEntrada
+									key={entrada.id}
+									entrada={entrada}
+									valores={valores}
+									mes={mes}
+									onVer={() => setVendo(entrada)}
+									onEditar={() => abrir(entrada)}
+									onExcluir={() => setExcluindo(entrada)}
+								/>
+							))}
+						</ul>
+					)}
+				</div>
 			)}
 
 			<FormDialog
