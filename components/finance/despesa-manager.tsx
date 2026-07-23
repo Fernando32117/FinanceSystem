@@ -192,13 +192,13 @@ export function DespesaManager({
 			</div>
 
 			<div className="grid gap-3 sm:grid-cols-2">
-				<Card>
+				<Card className="card-stat">
 					<CardContent className="p-4">
 						<div className="text-muted-foreground flex items-center gap-1.5 text-sm">
 							<TrendingDown className="size-4" />
 							Total de {formatarMes(mes)}
 						</div>
-						<p className="mt-1 text-2xl font-semibold tabular-nums text-rose-600 dark:text-rose-400">
+						<p className="mt-1 text-2xl font-semibold tabular-nums text-destructive">
 							{formatBRL(total)}
 						</p>
 						<p className="text-muted-foreground mt-0.5 text-xs">
@@ -208,13 +208,13 @@ export function DespesaManager({
 					</CardContent>
 				</Card>
 
-				<Card>
+				<Card className="card-stat">
 					<CardContent className="p-4">
 						<div className="text-muted-foreground flex items-center gap-1.5 text-sm">
 							<CircleDashed className="size-4" />
 							Em estimativa
 						</div>
-						<p className="mt-1 text-2xl font-semibold tabular-nums text-amber-600 dark:text-amber-400">
+						<p className="mt-1 text-2xl font-semibold tabular-nums text-warning">
 							{formatBRL(estimadoCentavos)}
 						</p>
 						<p className="text-muted-foreground mt-0.5 text-xs">
@@ -267,7 +267,7 @@ export function DespesaManager({
 										</span>
 									</div>
 
-									<ul className="divide-border divide-y rounded-xl border">
+									<ul className="divide-border divide-y overflow-hidden rounded-xl border">
 										{grupo.itens.map((despesa) => (
 											<LinhaDespesa
 												key={despesa.id}
@@ -290,7 +290,7 @@ export function DespesaManager({
 										? "Total filtrado"
 										: `Total de ${formatarMes(mes)}`}
 								</span>
-								<span className="text-lg font-semibold tabular-nums text-rose-600 dark:text-rose-400">
+								<span className="text-lg font-semibold tabular-nums text-destructive">
 									{formatBRL(totalVisivel)}
 								</span>
 							</div>
@@ -353,14 +353,14 @@ function LinhaDespesa({
 	);
 
 	return (
-		<li className="hover:bg-muted/40 flex flex-col gap-3 p-4 transition-colors sm:flex-row sm:items-center sm:justify-between">
+		<li className="row-gold flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
 			<div className="min-w-0">
 				<div className="flex flex-wrap items-center gap-2">
 					<span className="font-medium wrap-break-word">{despesa.nome}</span>
 					{despesa.estimativa && (
 						<Badge
 							variant="outline"
-							className="gap-1 border-amber-500/40 text-amber-600 dark:text-amber-400"
+							className="border-warning/40 text-warning gap-1"
 						>
 							<CircleDashed className="size-3" />
 							Estimativa
@@ -408,7 +408,7 @@ function LinhaDespesa({
 						valor === 0
 							? "text-muted-foreground"
 							: despesa.estimativa
-								? "text-amber-600 dark:text-amber-400"
+								? "text-warning"
 								: ""
 					}`}
 				>

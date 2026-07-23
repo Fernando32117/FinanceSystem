@@ -71,19 +71,30 @@ const META_LABEL: Record<TipoMeta, string> = {
 	entrada_casa: "Entrada da casa",
 };
 
-// Paleta categórica para o donut (lê bem em claro e escuro).
-const PALETA = [
-	"#6366f1",
-	"#10b981",
-	"#f59e0b",
-	"#ec4899",
-	"#06b6d4",
-	"#8b5cf6",
+// Fatias do donut: a cor vem das classes .slice-N do globals (tokens --chart-N).
+const SLICE = [
+	"slice-1",
+	"slice-2",
+	"slice-3",
+	"slice-4",
+	"slice-5",
+	"slice-6",
+];
+const SLICE_DOT = [
+	"bg-chart-1",
+	"bg-chart-2",
+	"bg-chart-3",
+	"bg-chart-4",
+	"bg-chart-5",
+	"bg-chart-6",
 ];
 
-const COR_ENTRADA = "#10b981";
-const COR_DESPESA = "#f43f5e";
-const COR_SOBRA = "#6366f1";
+// Cor do ponto no tooltip, por série.
+const SERIE_DOT: Record<string, string> = {
+	Entradas: "bg-success",
+	Despesas: "bg-destructive",
+	Sobra: "bg-gold",
+};
 
 function usePrefersReducedMotion() {
 	return React.useSyncExternalStore(
@@ -222,7 +233,7 @@ export function Dashboard({
 					icon={TrendingUp}
 					label={`Renda de ${formatarMes(mes)}`}
 					value={formatBRL(renda)}
-					tone="emerald"
+					tone="success"
 					hint={`Comprovável ${formatBRL(comprovavel)}`}
 					spark={series.renda}
 					trend={trendPct(series.renda)}
@@ -232,7 +243,7 @@ export function Dashboard({
 					icon={TrendingDown}
 					label="Despesas do mês"
 					value={formatBRL(gastos)}
-					tone="rose"
+					tone="danger"
 					hint={`${pct(gastos, renda)} da renda`}
 					spark={series.despesas}
 					trend={trendPct(series.despesas)}
@@ -242,7 +253,7 @@ export function Dashboard({
 					icon={PiggyBank}
 					label="Sobra do mês"
 					value={formatBRL(sobra)}
-					tone={sobra >= 0 ? "emerald" : "rose"}
+					tone={sobra >= 0 ? "success" : "danger"}
 					hint={
 						renda > 0
 							? `Poupança ${pct(Math.max(sobra, 0), renda)}`
@@ -256,7 +267,7 @@ export function Dashboard({
 					icon={Landmark}
 					label="Comprometido com dívidas"
 					value={pct(dividas, renda)}
-					tone={dividas / Math.max(renda, 1) > 0.4 ? "amber" : "muted"}
+					tone={dividas / Math.max(renda, 1) > 0.4 ? "warning" : "neutral"}
 					hint={`${formatBRL(dividas)} em crédito`}
 					spark={series.dividas}
 					trend={trendPct(series.dividas)}
@@ -335,7 +346,7 @@ export function Dashboard({
 						</div>
 						{dividasLista.length === 0 ? (
 							<div className="text-muted-foreground flex items-center gap-2 rounded-lg border border-dashed p-4 text-sm">
-								<CheckCircle2 className="size-4 text-emerald-500" />
+								<CheckCircle2 className="size-4 text-success" />
 								Sem dívidas ativas neste mês.
 							</div>
 						) : (
@@ -392,27 +403,12 @@ function Cabecalho({
 	);
 }
 
+// Só o VALOR carrega semântica; o tile do ícone é sempre dourado (a marca).
 const TONE = {
-	emerald: {
-		text: "text-emerald-600 dark:text-emerald-400",
-		bg: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-		chart: "#10b981",
-	},
-	rose: {
-		text: "text-rose-600 dark:text-rose-400",
-		bg: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
-		chart: "#f43f5e",
-	},
-	amber: {
-		text: "text-amber-600 dark:text-amber-400",
-		bg: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-		chart: "#f59e0b",
-	},
-	muted: {
-		text: "text-foreground",
-		bg: "bg-primary/10 text-primary",
-		chart: "#6366f1",
-	},
+	success: "text-success",
+	danger: "text-destructive",
+	warning: "text-warning",
+	neutral: "text-foreground",
 } as const;
 
 // Variação mês-a-mês (último vs penúltimo) em %. null se não dá pra comparar.
@@ -444,21 +440,18 @@ function Kpi({
 	trend: number | null;
 	goodWhen: "up" | "down";
 }) {
-	const t = TONE[tone];
 	return (
-		<Card>
+		<Card className="card-stat">
 			<CardContent className="flex flex-col gap-3">
 				<div className="flex items-start justify-between gap-2">
-					<div
-						className={`flex size-10 items-center justify-center rounded-xl ${t.bg}`}
-					>
+					<div className="bg-gold/15 text-gold flex size-10 items-center justify-center rounded-xl">
 						<Icon className="size-5" />
 					</div>
 					<TrendBadge pct={trend} goodWhen={goodWhen} />
 				</div>
 
 				<div>
-					<p className={`text-2xl font-semibold tabular-nums ${t.text}`}>
+					<p className={cn("text-2xl font-semibold tabular-nums", TONE[tone])}>
 						{value}
 					</p>
 					<div className="mt-1 flex items-end justify-between gap-2">
@@ -466,7 +459,7 @@ function Kpi({
 							<p className="text-muted-foreground truncate text-xs">{label}</p>
 							<p className="text-muted-foreground truncate text-xs">{hint}</p>
 						</div>
-						<Sparkline data={spark} color={t.chart} />
+						<Sparkline data={spark} />
 					</div>
 				</div>
 			</CardContent>
@@ -490,8 +483,8 @@ function TrendBadge({
 			className={cn(
 				"flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs font-medium",
 				bom
-					? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-					: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
+					? "bg-success/10 text-success"
+					: "bg-destructive/10 text-destructive",
 			)}
 		>
 			<Arrow className="size-3" />
@@ -501,8 +494,8 @@ function TrendBadge({
 	);
 }
 
-function Sparkline({ data, color }: { data: number[]; color: string }) {
-	const id = React.useId();
+// Sempre dourado (acento da marca) — a cor vem da classe .spark no globals.
+function Sparkline({ data }: { data: number[] }) {
 	const dados = data.map((v, i) => ({ i, v }));
 	const plano = data.every((v) => v === data[0]);
 	if (plano) {
@@ -515,17 +508,10 @@ function Sparkline({ data, color }: { data: number[]; color: string }) {
 					data={dados}
 					margin={{ top: 2, right: 0, bottom: 2, left: 0 }}
 				>
-					<defs>
-						<linearGradient id={`spark-${id}`} x1="0" y1="0" x2="0" y2="1">
-							<stop offset="0%" stopColor={color} stopOpacity={0.35} />
-							<stop offset="100%" stopColor={color} stopOpacity={0} />
-						</linearGradient>
-					</defs>
 					<Area
+						className="spark"
 						dataKey="v"
-						stroke={color}
 						strokeWidth={1.75}
-						fill={`url(#spark-${id})`}
 						dot={false}
 						isAnimationActive={false}
 					/>
@@ -536,23 +522,15 @@ function Sparkline({ data, color }: { data: number[]; color: string }) {
 }
 
 function Legenda() {
-	const itens = [
-		{ cor: COR_ENTRADA, texto: "Entradas" },
-		{ cor: COR_DESPESA, texto: "Despesas" },
-		{ cor: COR_SOBRA, texto: "Sobra" },
-	];
 	return (
 		<div className="flex flex-wrap items-center gap-3">
-			{itens.map((i) => (
+			{Object.entries(SERIE_DOT).map(([texto, dot]) => (
 				<span
-					key={i.texto}
+					key={texto}
 					className="text-muted-foreground flex items-center gap-1.5 text-xs"
 				>
-					<span
-						className="size-2.5 rounded-full"
-						style={{ backgroundColor: i.cor }}
-					/>
-					{i.texto}
+					<span className={cn("size-2.5 rounded-full", dot)} />
+					{texto}
 				</span>
 			))}
 		</div>
@@ -563,20 +541,27 @@ function TooltipMoeda({
 	active,
 	payload,
 	label,
+	dotClass,
 }: {
 	active?: boolean;
-	payload?: Array<{ name?: string; value?: number; color?: string }>;
+	payload?: Array<{ name?: string; value?: number }>;
 	label?: string;
+	// classe do ponto quando a série não está no mapa (ex.: fatias do donut)
+	dotClass?: (nome: string) => string;
 }) {
 	if (!active || !payload?.length) return null;
 	return (
-		<div className="bg-popover text-popover-foreground rounded-lg border px-3 py-2 text-xs shadow-md">
+		<div className="bg-popover text-popover-foreground shadow-pop rounded-lg border px-3 py-2 text-xs">
 			{label && <p className="mb-1 font-medium">{label}</p>}
 			{payload.map((p) => (
 				<p key={p.name} className="flex items-center gap-2 tabular-nums">
 					<span
-						className="size-2 rounded-full"
-						style={{ backgroundColor: p.color }}
+						className={cn(
+							"size-2 rounded-full",
+							dotClass?.(p.name ?? "") ??
+								SERIE_DOT[p.name ?? ""] ??
+								"bg-muted-foreground",
+						)}
 					/>
 					<span className="text-muted-foreground">{p.name}</span>
 					<span className="ml-auto font-medium">{formatBRL(p.value ?? 0)}</span>
@@ -636,26 +621,26 @@ function FluxoChart({
 				/>
 				<Tooltip
 					content={<TooltipMoeda />}
-					cursor={{ fill: "rgba(120,120,120,0.12)" }}
+					cursor={{ className: "chart-cursor" }}
 				/>
 				<Bar
+					className="chart-entradas"
 					dataKey="entradas"
 					name="Entradas"
-					fill={COR_ENTRADA}
 					radius={[3, 3, 0, 0]}
 					isAnimationActive={animar}
 				/>
 				<Bar
+					className="chart-despesas"
 					dataKey="despesas"
 					name="Despesas"
-					fill={COR_DESPESA}
 					radius={[3, 3, 0, 0]}
 					isAnimationActive={animar}
 				/>
 				<Line
+					className="chart-sobra"
 					dataKey="sobra"
 					name="Sobra"
-					stroke={COR_SOBRA}
 					strokeWidth={2}
 					dot={false}
 					isAnimationActive={animar}
@@ -697,11 +682,20 @@ function DonutCategorias({
 							stroke="none"
 							isAnimationActive={animar}
 						>
-							{dados.map((_, i) => (
-								<Cell key={i} fill={PALETA[i % PALETA.length]} />
+							{dados.map((d, i) => (
+								<Cell key={d.nome} className={SLICE[i % SLICE.length]} />
 							))}
 						</Pie>
-						<Tooltip content={<TooltipMoeda />} />
+						<Tooltip
+							content={
+								<TooltipMoeda
+									dotClass={(nome) => {
+										const i = dados.findIndex((d) => d.nome === nome);
+										return SLICE_DOT[(i < 0 ? 0 : i) % SLICE_DOT.length];
+									}}
+								/>
+							}
+						/>
 					</PieChart>
 				</ResponsiveContainer>
 				<div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
@@ -716,8 +710,10 @@ function DonutCategorias({
 						className="flex items-center gap-2 text-sm tabular-nums"
 					>
 						<span
-							className="size-2.5 shrink-0 rounded-full"
-							style={{ backgroundColor: PALETA[i % PALETA.length] }}
+							className={cn(
+								"size-2.5 shrink-0 rounded-full",
+								SLICE_DOT[i % SLICE_DOT.length],
+							)}
 						/>
 						<span className="truncate">{d.nome}</span>
 						<span className="text-muted-foreground ml-auto">
@@ -756,9 +752,16 @@ function MetaLinha({
 					{formatBRL(atual)} / {formatBRL(alvo)}
 				</span>
 			</div>
-			<div className="bg-muted h-2 overflow-hidden rounded-full">
+			<div
+				className="bg-muted h-2 overflow-hidden rounded-full"
+				role="progressbar"
+				aria-valuenow={Math.round(progresso * 100)}
+				aria-valuemin={0}
+				aria-valuemax={100}
+			>
+				{/* único style inline do app: largura é DADO (o progresso), não estilo */}
 				<div
-					className="h-full rounded-full bg-emerald-500 transition-all"
+					className="bg-gold h-full rounded-full transition-all"
 					style={{ width: `${Math.round(progresso * 100)}%` }}
 				/>
 			</div>
@@ -783,8 +786,8 @@ function DividaLinha({
 	posicao: number;
 }) {
 	return (
-		<li className="flex items-center gap-3 rounded-lg border p-2.5">
-			<span className="bg-muted text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums">
+		<li className="edge-gold flex items-center gap-3 rounded-lg border p-2.5">
+			<span className="bg-gold/15 text-gold flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums">
 				{posicao}
 			</span>
 			<div className="min-w-0 flex-1">
@@ -830,35 +833,35 @@ function Alertas({
 	renda: number;
 }) {
 	const itens: {
-		tone: "rose" | "amber";
+		tone: "danger" | "warning";
 		icon: React.ComponentType<{ className?: string }>;
 		texto: string;
 	}[] = [];
 
 	if (sobra < 0) {
 		itens.push({
-			tone: "rose",
+			tone: "danger",
 			icon: ArrowDownRight,
 			texto: `Este mês fecha no vermelho: ${formatBRL(sobra)}.`,
 		});
 	}
 	if (primeiroNegativo) {
 		itens.push({
-			tone: "amber",
+			tone: "warning",
 			icon: TrendingDown,
 			texto: `Sobra negativa projetada em ${formatarMes(primeiroNegativo)}.`,
 		});
 	}
 	if (estimativas > 0) {
 		itens.push({
-			tone: "amber",
+			tone: "warning",
 			icon: CircleDashed,
 			texto: `${estimativas} ${estimativas === 1 ? "despesa em estimativa" : "despesas em estimativa"} ainda não confirmada${estimativas === 1 ? "" : "s"}.`,
 		});
 	}
 	if (renda > 0 && rendaInformal / renda > 0.4) {
 		itens.push({
-			tone: "amber",
+			tone: "warning",
 			icon: AlertTriangle,
 			texto: `${pct(rendaInformal, renda)} da renda não é comprovável — pesa na análise de crédito.`,
 		});
@@ -867,16 +870,15 @@ function Alertas({
 	if (itens.length === 0) {
 		return (
 			<div className="text-muted-foreground flex items-center gap-2 rounded-lg border border-dashed p-4 text-sm">
-				<CheckCircle2 className="size-4 text-emerald-500" />
+				<CheckCircle2 className="size-4 text-success" />
 				Tudo em dia neste mês.
 			</div>
 		);
 	}
 
 	const cor = {
-		rose: "border-rose-500/30 bg-rose-500/5 text-rose-600 dark:text-rose-400",
-		amber:
-			"border-amber-500/30 bg-amber-500/5 text-amber-600 dark:text-amber-400",
+		danger: "border-destructive/30 bg-destructive/5 text-destructive",
+		warning: "border-warning/30 bg-warning/5 text-warning",
 	};
 
 	return (

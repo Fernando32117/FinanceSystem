@@ -80,7 +80,7 @@ export function SeletorMes({
 	return (
 		<div
 			className={cn(
-				"inline-flex items-center gap-1 rounded-xl border bg-card p-1 shadow-sm",
+				"inline-flex items-center gap-1 rounded-xl border bg-card p-1 shadow-raised",
 				className,
 			)}
 		>

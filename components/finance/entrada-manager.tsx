@@ -161,13 +161,13 @@ export function EntradaManager({
 				</div>
 			</div>
 
-			<Card>
+			<Card className="card-stat-wide">
 				<CardContent className="p-4">
 					<div className="text-muted-foreground flex items-center gap-1.5 text-sm">
 						<TrendingUp className="size-4" />
 						Renda de {formatarMes(mes)}
 					</div>
-					<p className="mt-1 text-2xl font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+					<p className="mt-1 text-2xl font-semibold tabular-nums text-success">
 						{formatBRL(total)}
 					</p>
 					<p className="text-muted-foreground mt-0.5 text-xs">
@@ -206,7 +206,7 @@ export function EntradaManager({
 							Nenhuma entrada corresponde aos filtros.
 						</p>
 					) : (
-						<ul className="divide-border divide-y rounded-xl border">
+						<ul className="divide-border divide-y overflow-hidden rounded-xl border">
 							{entradasFiltradas.map((entrada) => (
 								<LinhaEntrada
 									key={entrada.id}
@@ -274,7 +274,7 @@ function LinhaEntrada({
 	const lista = valoresDaEntrada(entrada.id, valores);
 
 	return (
-		<li className="hover:bg-muted/40 flex flex-col gap-3 p-4 transition-colors sm:flex-row sm:items-center sm:justify-between">
+		<li className="row-gold flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
 			<div className="min-w-0">
 				<div className="flex flex-wrap items-center gap-2">
 					<span className="font-medium wrap-break-word">{entrada.nome}</span>
@@ -310,9 +310,7 @@ function LinhaEntrada({
 			<div className="flex items-center justify-between gap-2 sm:justify-end">
 				<span
 					className={`font-semibold tabular-nums ${
-						valor === 0
-							? "text-muted-foreground"
-							: "text-emerald-600 dark:text-emerald-400"
+						valor === 0 ? "text-muted-foreground" : "text-success"
 					}`}
 				>
 					{formatBRL(valor)}
