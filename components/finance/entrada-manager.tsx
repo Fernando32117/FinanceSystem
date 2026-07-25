@@ -152,7 +152,7 @@ export function EntradaManager({
 						O que entra em {formatarMes(mes)} — recorrentes e avulsas do mês.
 					</p>
 				</div>
-				<div className="flex items-center gap-2">
+				<div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
 					<SeletorMes mes={mes} onMesChange={setMes} />
 					<Button onClick={() => abrir(null)}>
 						<Plus className="size-4" />

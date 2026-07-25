@@ -80,7 +80,7 @@ export function SeletorMes({
 	return (
 		<div
 			className={cn(
-				"inline-flex items-center gap-1 rounded-xl border bg-card p-1 shadow-raised",
+				"flex w-full items-center gap-1 rounded-xl border bg-card p-1 shadow-raised sm:inline-flex sm:w-auto",
 				className,
 			)}
 		>
@@ -96,7 +96,7 @@ export function SeletorMes({
 
 			<Select value={mesStr} onValueChange={(v) => comMes(Number(v))}>
 				<SelectTrigger
-					className="h-8 w-28 border-0 bg-transparent font-medium shadow-none hover:bg-accent"
+					className="h-8 min-w-0 flex-1 border-0 bg-transparent font-medium shadow-none hover:bg-accent sm:w-28 sm:flex-none"
 					aria-label="Mês"
 				>
 					<SelectValue />
@@ -112,7 +112,7 @@ export function SeletorMes({
 
 			<Select value={anoStr} onValueChange={(v) => comAno(Number(v))}>
 				<SelectTrigger
-					className="h-8 w-20 border-0 bg-transparent font-medium tabular-nums shadow-none hover:bg-accent"
+					className="h-8 min-w-0 flex-1 border-0 bg-transparent font-medium tabular-nums shadow-none hover:bg-accent sm:w-20 sm:flex-none"
 					aria-label="Ano"
 				>
 					<SelectValue />

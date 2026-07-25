@@ -130,11 +130,6 @@ export function DespesaManager({
 		});
 	}, [despesas, busca, categoria, tipoFiltro]);
 
-	const filtroAtivo =
-		busca.trim() !== "" ||
-		categoria !== FILTRO_TODOS ||
-		tipoFiltro !== FILTRO_TODOS;
-
 	const campos: CampoFiltro[] = [
 		{
 			id: "categoria",
@@ -165,8 +160,6 @@ export function DespesaManager({
 		};
 	}).filter((g) => g.itens.length > 0);
 
-	const totalVisivel = sumCents(grupos.map((g) => g.subtotal));
-
 	function abrir(despesa: Despesa | null) {
 		setEditando(despesa);
 		setFormNonce((n) => n + 1);
@@ -182,7 +175,7 @@ export function DespesaManager({
 						O que sai em {formatarMes(mes)}.
 					</p>
 				</div>
-				<div className="flex items-center gap-2">
+				<div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
 					<SeletorMes mes={mes} onMesChange={setMes} />
 					<Button onClick={() => abrir(null)}>
 						<Plus className="size-4" />
@@ -283,17 +276,6 @@ export function DespesaManager({
 									</ul>
 								</section>
 							))}
-
-							<div className="flex items-baseline justify-between gap-3 rounded-xl border px-4 py-3">
-								<span className="font-medium">
-									{filtroAtivo
-										? "Total filtrado"
-										: `Total de ${formatarMes(mes)}`}
-								</span>
-								<span className="text-lg font-semibold tabular-nums text-destructive">
-									{formatBRL(totalVisivel)}
-								</span>
-							</div>
 						</>
 					)}
 				</div>
