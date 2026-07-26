@@ -28,6 +28,7 @@ import {
 	SidebarMenuButton,
 	SidebarMenuItem,
 	SidebarRail,
+	useSidebar,
 } from "@/components/ui/sidebar";
 
 const NAV_GROUPS = [
@@ -70,6 +71,11 @@ export function AppSidebar({
 	userInitials,
 }: AppSidebarProps) {
 	const pathname = usePathname();
+	const { setOpenMobile } = useSidebar();
+
+	function fechar() {
+		setOpenMobile(false);
+	}
 
 	return (
 		<Sidebar collapsible="icon" variant="sidebar">
@@ -77,6 +83,7 @@ export function AppSidebar({
 				<Link
 					className="flex items-center justify-center gap-2 px-1 group-data-[collapsible=icon]:px-0"
 					href="/dashboard"
+					onClick={fechar}
 				>
 					<LogoMark className="size-8 shrink-0" />
 					<LogoWordmark className="text-lg font-semibold tracking-tight group-data-[collapsible=icon]:hidden" />
@@ -105,7 +112,7 @@ export function AppSidebar({
 												tooltip={item.title}
 												className={ITEM_ATIVO}
 											>
-												<Link href={item.href}>
+												<Link href={item.href} onClick={fechar}>
 													<item.icon className="size-4" />
 													<span className="truncate">{item.title}</span>
 													{active && (
