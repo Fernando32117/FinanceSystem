@@ -2,9 +2,10 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Wallet } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import { createClient } from "@/lib/supabase/client";
+import { LogoMark, LogoWordmark } from "@/components/finance/logo";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -46,11 +47,11 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-svh items-center justify-center p-6">
       <Card className="w-full max-w-sm">
-        <CardHeader className="items-center text-center">
-          <div className="bg-primary text-primary-foreground mb-2 flex size-11 items-center justify-center rounded-xl">
-            <Wallet className="size-5" />
-          </div>
-          <CardTitle className="text-xl">Finances</CardTitle>
+        <CardHeader className="justify-items-center text-center">
+          <LogoMark className="mb-2 size-11" />
+          <CardTitle className="text-xl">
+            <LogoWordmark className="tracking-tight" />
+          </CardTitle>
           <CardDescription>Entre com seu e-mail e senha.</CardDescription>
         </CardHeader>
 

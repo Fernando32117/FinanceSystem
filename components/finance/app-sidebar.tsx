@@ -10,10 +10,10 @@ import {
 	TrendingDown,
 	TrendingUp,
 	Users,
-	Wallet,
 } from "lucide-react";
 
 import { signOut } from "@/app/actions/auth";
+import { LogoMark, LogoWordmark } from "@/components/finance/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -75,15 +75,11 @@ export function AppSidebar({
 		<Sidebar collapsible="icon" variant="sidebar">
 			<SidebarHeader className="py-4">
 				<Link
-					className="flex items-center gap-2 px-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0"
+					className="flex items-center justify-center gap-2 px-1 group-data-[collapsible=icon]:px-0"
 					href="/dashboard"
 				>
-					<div className="bg-primary text-primary-foreground flex size-8 shrink-0 items-center justify-center rounded-lg">
-						<Wallet className="size-4" />
-					</div>
-					<span className="text-lg font-semibold group-data-[collapsible=icon]:hidden">
-						Finances
-					</span>
+					<LogoMark className="size-8 shrink-0" />
+					<LogoWordmark className="text-lg font-semibold tracking-tight group-data-[collapsible=icon]:hidden" />
 				</Link>
 			</SidebarHeader>
 

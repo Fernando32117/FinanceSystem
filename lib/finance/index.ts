@@ -5,3 +5,4 @@ export * from "./despesas";
 export * from "./cashflow";
 export * from "./dashboard";
 export * from "./metas";
+export * from "./fluxo";
