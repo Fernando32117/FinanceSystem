@@ -58,18 +58,15 @@ import type {
 	Entrada,
 	EntradaValor,
 	Meta,
-	TipoMeta,
+	MetaAporte,
 } from "@/lib/finance/types";
+import { TIPO_META_LABEL } from "@/lib/finance/labels";
+import { atualDaMeta, ordenarMetas } from "@/lib/finance/metas";
 import { formatBRL } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { SeletorMes } from "@/components/finance/filtros";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-
-const META_LABEL: Record<TipoMeta, string> = {
-	reserva_emergencia: "Reserva de emergência",
-	entrada_casa: "Entrada da casa",
-};
 
 // Fatias do donut: a cor vem das classes .slice-N do globals (tokens --chart-N).
 const SLICE = [
@@ -129,6 +126,7 @@ export function Dashboard({
 	parcelas,
 	despesaValores,
 	metas,
+	aportes,
 }: {
 	entradas: Entrada[];
 	entradaValores: EntradaValor[];
@@ -136,6 +134,7 @@ export function Dashboard({
 	parcelas: DespesaParcela[];
 	despesaValores: DespesaValor[];
 	metas: Meta[];
+	aportes: MetaAporte[];
 }) {
 	const [mes, setMes] = React.useState(mesAtual);
 	const reduzido = usePrefersReducedMotion();
@@ -204,6 +203,8 @@ export function Dashboard({
 	).length;
 
 	const rendaInformal = renda - comprovavel;
+
+	const metasAtivas = ordenarMetas(metas.filter((m) => m.status === "ativa"));
 
 	if (vazio) {
 		return (
@@ -321,14 +322,15 @@ export function Dashboard({
 							<Target className="text-muted-foreground size-4" />
 							<h2 className="font-heading font-medium">Metas</h2>
 						</div>
-						{metas.length === 0 ? (
-							<VazioMini texto="Nenhuma meta cadastrada." />
+						{metasAtivas.length === 0 ? (
+							<VazioMini texto="Nenhuma meta ativa." />
 						) : (
 							<div className="flex flex-col gap-4">
-								{metas.map((meta) => (
+								{metasAtivas.map((meta) => (
 									<MetaLinha
 										key={meta.id}
 										meta={meta}
+										atual={atualDaMeta(meta.id, aportes)}
 										sobraMedia={sobraMedia}
 										mes={mes}
 									/>
@@ -731,18 +733,19 @@ function DonutCategorias({
 
 function MetaLinha({
 	meta,
+	atual,
 	sobraMedia,
 	mes,
 }: {
 	meta: Meta;
+	atual: number;
 	sobraMedia: number;
 	mes: string;
 }) {
 	const alvo = meta.alvo_centavos;
-	const atual = meta.atual_centavos;
 	const progresso = alvo > 0 ? Math.min(atual / alvo, 1) : 0;
 	const meses = mesesParaMeta(atual, alvo, sobraMedia);
-	const nome = meta.nome || META_LABEL[meta.tipo];
+	const nome = meta.nome || TIPO_META_LABEL[meta.tipo];
 
 	return (
 		<div className="flex flex-col gap-1.5">

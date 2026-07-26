@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
 	CATEGORIAS_DESPESA_VALUES,
 	TIPOS_ENTRADA_VALUES,
+	TIPOS_META_VALUES,
 } from "@/lib/finance/labels";
 
 const mes = z.string().regex(/^\d{4}-\d{2}$/, "Mês inválido.");
@@ -65,14 +66,28 @@ export type DespesaValorInput = z.infer<typeof despesaValorSchema>;
 
 export const metaSchema = z.object({
 	nome: z.string().trim().min(1, "Informe o nome."),
-	tipo: z.enum(["reserva_emergencia", "entrada_casa"]),
-	alvo_centavos: z.number().int().min(0, "Alvo inválido."),
-	atual_centavos: z.number().int().min(0, "Valor inválido."),
-	data_alvo: z
-		.string()
-		.regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida.")
-		.nullable(),
+	tipo: z.enum(TIPOS_META_VALUES),
+	alvo_centavos: z.number().int().min(1, "Informe o valor alvo."),
+	data_alvo: mes.nullable(),
 	observacoes: z.string().trim().nullable(),
 });
 
 export type MetaInput = z.infer<typeof metaSchema>;
+
+export const metaAporteSchema = z.object({
+	meta_id: z.uuid(),
+	mes,
+	valor_centavos: z
+		.number()
+		.int()
+		.refine((v) => v !== 0, "Informe o valor."),
+});
+
+export type MetaAporteInput = z.infer<typeof metaAporteSchema>;
+
+export const metaStatusSchema = z.object({
+	id: z.uuid(),
+	status: z.enum(["ativa", "pausada", "concluida", "arquivada"]),
+});
+
+export type MetaStatusInput = z.infer<typeof metaStatusSchema>;

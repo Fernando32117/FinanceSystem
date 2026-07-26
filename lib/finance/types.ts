@@ -20,7 +20,15 @@ export type CategoriaDespesa =
 	| "financiamento"
 	| "outros";
 
-export type TipoMeta = "reserva_emergencia" | "entrada_casa";
+export type TipoMeta =
+	| "reserva_emergencia"
+	| "entrada_imovel"
+	| "quitacao"
+	| "compra"
+	| "viagem"
+	| "outro";
+
+export type StatusMeta = "ativa" | "pausada" | "concluida" | "arquivada";
 
 type Base = {
 	id: string;
@@ -71,7 +79,14 @@ export type Meta = Base & {
 	nome: string;
 	tipo: TipoMeta;
 	alvo_centavos: number;
-	atual_centavos: number;
 	data_alvo: string | null;
 	observacoes: string | null;
+	status: StatusMeta;
+	concluida_em: string | null;
+};
+
+export type MetaAporte = Base & {
+	meta_id: string;
+	mes: string;
+	valor_centavos: number;
 };

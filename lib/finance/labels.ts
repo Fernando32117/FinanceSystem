@@ -1,4 +1,9 @@
-import type { CategoriaDespesa, TipoEntrada } from "./types";
+import type {
+  CategoriaDespesa,
+  StatusMeta,
+  TipoEntrada,
+  TipoMeta,
+} from "./types";
 
 export const TIPOS_ENTRADA: { value: TipoEntrada; label: string }[] = [
   { value: "clt", label: "Formal (CLT)" },
@@ -47,3 +52,29 @@ export const CATEGORIA_DESPESA_LABEL = Object.fromEntries(
 export const CATEGORIAS_DESPESA_VALUES = CATEGORIAS_DESPESA.map(
   (c) => c.value,
 ) as [CategoriaDespesa, ...CategoriaDespesa[]];
+
+// reserva sempre primeiro (reserva antes da casa); o resto e cosmetico
+export const TIPOS_META: { value: TipoMeta; label: string }[] = [
+  { value: "reserva_emergencia", label: "Reserva de emergência" },
+  { value: "entrada_imovel", label: "Entrada de imóvel" },
+  { value: "quitacao", label: "Quitação" },
+  { value: "compra", label: "Compra" },
+  { value: "viagem", label: "Viagem" },
+  { value: "outro", label: "Outro" },
+];
+
+export const TIPO_META_LABEL = Object.fromEntries(
+  TIPOS_META.map((t) => [t.value, t.label]),
+) as Record<TipoMeta, string>;
+
+export const TIPOS_META_VALUES = TIPOS_META.map((t) => t.value) as [
+  TipoMeta,
+  ...TipoMeta[],
+];
+
+export const STATUS_META_LABEL: Record<StatusMeta, string> = {
+  ativa: "Ativa",
+  pausada: "Pausada",
+  concluida: "Concluída",
+  arquivada: "Arquivada",
+};

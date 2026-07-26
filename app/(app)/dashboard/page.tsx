@@ -4,19 +4,27 @@ import {
 	listarDespesas,
 	listarParcelas,
 } from "@/lib/queries/despesas";
-import { listarMetas } from "@/lib/queries/metas";
+import { listarAportes, listarMetas } from "@/lib/queries/metas";
 import { Dashboard } from "@/components/finance/dashboard";
 
 export default async function DashboardPage() {
-	const [entradas, entradaValores, despesas, parcelas, despesaValores, metas] =
-		await Promise.all([
-			listarEntradas(),
-			listarEntradaValores(),
-			listarDespesas(),
-			listarParcelas(),
-			listarDespesaValores(),
-			listarMetas(),
-		]);
+	const [
+		entradas,
+		entradaValores,
+		despesas,
+		parcelas,
+		despesaValores,
+		metas,
+		aportes,
+	] = await Promise.all([
+		listarEntradas(),
+		listarEntradaValores(),
+		listarDespesas(),
+		listarParcelas(),
+		listarDespesaValores(),
+		listarMetas(),
+		listarAportes(),
+	]);
 
 	return (
 		<Dashboard
@@ -26,6 +34,7 @@ export default async function DashboardPage() {
 			parcelas={parcelas}
 			despesaValores={despesaValores}
 			metas={metas}
+			aportes={aportes}
 		/>
 	);
 }
